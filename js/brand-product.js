@@ -4,18 +4,67 @@ function formatRupiah(num) {
   return "Rp " + (Number(num) || 0).toLocaleString("id-ID");
 }
 
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function getUniqueUmkmList(db) {
+  const set = new Set();
+  (db.Brand_Product || []).forEach((p) => {
+    const nama = String(p["Nama UMKM"] || "").trim();
+    if (nama) set.add(nama);
+  });
+  return Array.from(set).sort((a, b) => a.localeCompare(b, "id"));
+}
+
+function populateUmkmControls(db) {
+  const umkmList = getUniqueUmkmList(db);
+
+  // Filter dropdown
+  const filterSelect = document.getElementById("filter-umkm");
+  if (filterSelect) {
+    const prevValue = filterSelect.value;
+    filterSelect.innerHTML =
+      `<option value="">Semua UMKM</option>` +
+      umkmList
+        .map((nama) => `<option value="${escapeHtml(nama)}">${escapeHtml(nama)}</option>`)
+        .join("");
+    if (umkmList.includes(prevValue)) {
+      filterSelect.value = prevValue;
+    }
+  }
+
+  // Datalist autocomplete di modal
+  const datalist = document.getElementById("umkm-options");
+  if (datalist) {
+    datalist.innerHTML = umkmList
+      .map((nama) => `<option value="${escapeHtml(nama)}"></option>`)
+      .join("");
+  }
+}
+
 function renderProducts() {
   const db = loadDB();
+  populateUmkmControls(db);
+
   const list = db.Brand_Product || [];
   const keyword = document.getElementById("search-product").value.trim().toLowerCase();
+  const umkmFilter = document.getElementById("filter-umkm").value;
   const tbody = document.getElementById("product-tbody");
 
   const filtered = list
     .map((item, index) => ({ item, index }))
     .filter(({ item }) => {
+      const matchUmkm = !umkmFilter || String(item["Nama UMKM"] || "").trim() === umkmFilter;
+      if (!matchUmkm) return false;
       if (!keyword) return true;
       return (
         String(item["Kode Produk"] || "").toLowerCase().includes(keyword) ||
+        String(item["Nama UMKM"] || "").toLowerCase().includes(keyword) ||
         String(item["Nama Produk"] || "").toLowerCase().includes(keyword) ||
         String(item["Kategori"] || "").toLowerCase().includes(keyword)
       );
@@ -24,7 +73,7 @@ function renderProducts() {
   if (filtered.length === 0) {
     tbody.innerHTML = `
       <tr>
-        <td colspan="9" class="empty-state">
+        <td colspan="10" class="empty-state">
           Belum ada data produk. Silakan klik <strong>Import ▾</strong> (JSON / Excel) atau <strong>+ Tambah Produk</strong>.
         </td>
       </tr>
@@ -36,14 +85,15 @@ function renderProducts() {
     .map(
       ({ item, index }) => `
       <tr>
-        <td><strong>${item["Kode Produk"] || "-"}</strong></td>
-        <td>${item["Nama Produk"] || "-"}</td>
-        <td><span class="badge badge-green">${item["Kategori"] || "-"}</span></td>
+        <td><strong>${escapeHtml(item["Kode Produk"] || "-")}</strong></td>
+        <td><span class="badge badge-blue">${escapeHtml(item["Nama UMKM"] || "-")}</span></td>
+        <td>${escapeHtml(item["Nama Produk"] || "-")}</td>
+        <td><span class="badge badge-green">${escapeHtml(item["Kategori"] || "-")}</span></td>
         <td style="white-space:nowrap;">${formatRupiah(item["Harga (Rp)"])}</td>
-        <td>${item["Target Pasar"] || "-"}</td>
-        <td>${item["Keunggulan"] || "-"}</td>
-        <td>${item["Pesan Kunci"] || "-"}</td>
-        <td>${item["Gaya Bahasa"] || "-"}</td>
+        <td>${escapeHtml(item["Target Pasar"] || "-")}</td>
+        <td>${escapeHtml(item["Keunggulan"] || "-")}</td>
+        <td>${escapeHtml(item["Pesan Kunci"] || "-")}</td>
+        <td>${escapeHtml(item["Gaya Bahasa"] || "-")}</td>
         <td style="white-space:nowrap;">
           <button class="btn btn-sm" onclick="openModal(${index})">Edit</button>
           <button class="btn btn-sm btn-danger" onclick="deleteProduct(${index})">Hapus</button>
@@ -56,6 +106,9 @@ function renderProducts() {
 
 function openModal(index = null) {
   editIndex = index;
+  const db = loadDB();
+  populateUmkmControls(db);
+
   const modal = document.getElementById("product-modal");
   const title = document.getElementById("modal-title");
   const form = document.getElementById("product-form");
@@ -63,13 +116,17 @@ function openModal(index = null) {
   if (index === null) {
     title.textContent = "Tambah Produk Baru";
     form.reset();
-    const db = loadDB();
     const nextNum = String((db.Brand_Product || []).length + 1).padStart(3, "0");
     document.getElementById("f-kode").value = `PRD-${nextNum}`;
+    const selectedUmkm = document.getElementById("filter-umkm").value;
+    if (selectedUmkm) {
+      document.getElementById("f-umkm").value = selectedUmkm;
+    }
   } else {
     title.textContent = "Edit Produk";
-    const item = loadDB().Brand_Product[index];
+    const item = db.Brand_Product[index];
     document.getElementById("f-kode").value = item["Kode Produk"] || "";
+    document.getElementById("f-umkm").value = item["Nama UMKM"] || "";
     document.getElementById("f-nama").value = item["Nama Produk"] || "";
     document.getElementById("f-kategori").value = item["Kategori"] || "";
     document.getElementById("f-harga").value = item["Harga (Rp)"] || 0;
@@ -94,6 +151,7 @@ function saveProduct(e) {
 
   const record = {
     "Kode Produk": document.getElementById("f-kode").value.trim(),
+    "Nama UMKM": document.getElementById("f-umkm").value.trim(),
     "Nama Produk": document.getElementById("f-nama").value.trim(),
     "Kategori": document.getElementById("f-kategori").value.trim(),
     "Harga (Rp)": Number(document.getElementById("f-harga").value) || 0,
@@ -128,6 +186,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   initDataToolbar(renderProducts);
 
   document.getElementById("search-product").addEventListener("input", renderProducts);
+  document.getElementById("filter-umkm").addEventListener("change", renderProducts);
   document.getElementById("btn-add").addEventListener("click", () => openModal(null));
   document.getElementById("btn-close-modal").addEventListener("click", closeModal);
   document.getElementById("btn-cancel").addEventListener("click", closeModal);

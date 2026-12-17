@@ -54,12 +54,17 @@
 
     <div class="container">
       <div class="toolbar">
-        <input
-          type="text"
-          id="search-product"
-          class="search-input"
-          placeholder="Cari kode, nama produk, atau kategori..."
-        />
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <input
+            type="text"
+            id="search-product"
+            class="search-input"
+            placeholder="Cari kode, UMKM, nama produk, atau kategori..."
+          />
+          <select id="filter-umkm" class="search-input" style="min-width:190px;">
+            <option value="">Semua UMKM</option>
+          </select>
+        </div>
         <button id="btn-add" class="btn btn-primary">+ Tambah Produk</button>
       </div>
 
@@ -68,6 +73,7 @@
           <thead>
             <tr>
               <th>Kode</th>
+              <th>Nama UMKM</th>
               <th>Nama Produk</th>
               <th>Kategori</th>
               <th>Harga</th>
@@ -100,6 +106,11 @@
           <div class="form-group">
             <label for="f-kategori">Kategori</label>
             <input type="text" id="f-kategori" placeholder="Contoh: Minuman / Pastry" required />
+          </div>
+          <div class="form-group full">
+            <label for="f-umkm">Nama UMKM</label>
+            <input type="text" id="f-umkm" list="umkm-options" placeholder="Contoh: Kedai Kopi Nusantara" required />
+            <datalist id="umkm-options"></datalist>
           </div>
           <div class="form-group full">
             <label for="f-nama">Nama Produk</label>

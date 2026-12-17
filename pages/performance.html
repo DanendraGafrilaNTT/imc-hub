@@ -54,6 +54,24 @@
     </header>
 
     <div class="container">
+      <!-- Filter UMKM & Kanal -->
+      <div class="toolbar perf-top-filter">
+        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+          <label for="filter-umkm" class="filter-label">Pilih UMKM:</label>
+          <select id="filter-umkm" class="search-input" style="min-width:210px;">
+            <option value="">Semua UMKM</option>
+          </select>
+          <select id="filter-kanal" class="search-input" style="min-width:170px;">
+            <option value="">Semua Kanal</option>
+            <option value="Instagram">Instagram</option>
+            <option value="WhatsApp">WhatsApp</option>
+            <option value="TikTok">TikTok</option>
+            <option value="Marketplace">Marketplace</option>
+          </select>
+        </div>
+        <button id="btn-add" class="btn btn-primary">+ Tambah Performa</button>
+      </div>
+
       <!-- 4 Indikator Utama -->
       <section class="perf-kpi-grid">
         <div class="perf-kpi-card">
@@ -74,8 +92,17 @@
         </div>
       </section>
 
-      <!-- Grafik Tren Penjualan & Interaksi per Kanal -->
+      <!-- Grafik Pendapatan per UMKM, Tren Penjualan & Interaksi per Kanal -->
       <section class="charts-grid">
+        <div class="chart-card full-width">
+          <div class="chart-header">
+            <h3>Pendapatan per UMKM</h3>
+            <span class="chart-subtitle" id="umkm-chart-subtitle">Akumulasi total penjualan (Rp) masing-masing UMKM</span>
+          </div>
+          <div class="chart-canvas-wrap">
+            <canvas id="umkmSalesChart"></canvas>
+          </div>
+        </div>
         <div class="chart-card">
           <h3>Tren Penjualan</h3>
           <canvas id="salesChart"></canvas>
@@ -86,22 +113,12 @@
         </div>
       </section>
 
-      <!-- Toolbar & Tabel Data Performa -->
-      <div class="toolbar">
-        <select id="filter-kanal" class="search-input" style="min-width:180px;">
-          <option value="">Semua Kanal</option>
-          <option value="Instagram">Instagram</option>
-          <option value="WhatsApp">WhatsApp</option>
-          <option value="TikTok">TikTok</option>
-          <option value="Marketplace">Marketplace</option>
-        </select>
-        <button id="btn-add" class="btn btn-primary">+ Tambah Performa</button>
-      </div>
-
+      <!-- Tabel Data Performa -->
       <div class="table-wrap">
         <table class="data-table">
           <thead>
             <tr>
+              <th>UMKM</th>
               <th>Periode</th>
               <th>Kanal</th>
               <th>Kampanye</th>
@@ -128,6 +145,15 @@
       </div>
       <form id="perf-form">
         <div class="modal-body">
+          <div class="form-group full">
+            <label for="f-umkm">Pilih UMKM</label>
+            <select id="f-umkm" required>
+              <option value="">-- Pilih UMKM terlebih dahulu --</option>
+            </select>
+            <div id="umkm-empty-notice" class="form-warning" style="display:none;">
+              Belum ada UMKM terdaftar. Silakan tambahkan produk beserta <strong>Nama UMKM</strong> di menu <a href="brand-product.html">Brand &amp; Produk</a> terlebih dahulu.
+            </div>
+          </div>
           <div class="form-group">
             <label for="f-periode">Minggu / Periode</label>
             <input type="text" id="f-periode" placeholder="Contoh: Mgg 1" required />
@@ -169,7 +195,7 @@
         </div>
         <div class="modal-footer">
           <button type="button" class="btn" id="btn-cancel">Batal</button>
-          <button type="submit" class="btn btn-primary">Simpan</button>
+          <button type="submit" class="btn btn-primary" id="btn-save-perf">Simpan</button>
         </div>
       </form>
     </div>
