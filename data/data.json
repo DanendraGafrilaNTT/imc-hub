@@ -3,16 +3,5 @@
   "Content_Planner": [],
   "Asset_Library": [],
   "Campaign_Tracker": [],
-  "Performance_Dashboard": [
-    {
-      "Minggu / Periode": "Mgg 4",
-      "Kanal": "Marketplace",
-      "Kampanye": "Peluncuran Kopi Gula Aren",
-      "Jangkauan": 1500,
-      "Interaksi": 150,
-      "Pesan Masuk": 15,
-      "Penjualan (Rp)": 2200000,
-      "Catatan Evaluasi": "Konversi stabil dari promo ongkir"
-    }
-  ]
+  "Performance_Dashboard": []
 }
