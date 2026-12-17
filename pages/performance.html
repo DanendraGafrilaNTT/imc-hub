@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="../css/style.css" />
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
 </head>
 <body>
   <!-- Sidebar Navigasi -->
@@ -73,44 +74,111 @@
         <button id="btn-add" class="btn btn-primary">+ Tambah Performa</button>
       </div>
 
-      <!-- 4 Indikator Utama -->
+      <!-- 4 Indikator Utama + Metrik Pertumbuhan -->
       <section class="perf-kpi-grid">
         <div class="perf-kpi-card">
           <div class="perf-kpi-label">Jangkauan</div>
           <div class="perf-kpi-value" id="perf-jangkauan">0</div>
+          <div class="perf-kpi-sub" id="perf-jangkauan-sub"></div>
         </div>
         <div class="perf-kpi-card">
           <div class="perf-kpi-label">Interaksi</div>
           <div class="perf-kpi-value" id="perf-interaksi">0</div>
+          <div class="perf-kpi-sub" id="perf-interaksi-sub"></div>
         </div>
         <div class="perf-kpi-card">
           <div class="perf-kpi-label">Pesan Masuk</div>
           <div class="perf-kpi-value" id="perf-pesan">0</div>
+          <div class="perf-kpi-sub" id="perf-pesan-sub"></div>
         </div>
         <div class="perf-kpi-card">
           <div class="perf-kpi-label">Total Penjualan</div>
           <div class="perf-kpi-value" id="perf-penjualan">Rp 0</div>
+          <div class="perf-kpi-sub" id="perf-penjualan-sub"></div>
         </div>
       </section>
 
-      <!-- Grafik Pendapatan per UMKM, Tren Penjualan & Interaksi per Kanal -->
+      <!-- Grafik Analitik Lanjutan -->
       <section class="charts-grid">
+        <!-- 1. Pendapatan per UMKM (Interaktif Cross-Filter) -->
         <div class="chart-card full-width">
           <div class="chart-header">
             <h3>Pendapatan per UMKM</h3>
-            <span class="chart-subtitle" id="umkm-chart-subtitle">Akumulasi total penjualan (Rp) masing-masing UMKM</span>
+            <span class="chart-subtitle" id="umkm-chart-subtitle">Klik batang UMKM untuk memfilter dashboard secara langsung</span>
           </div>
-          <div class="chart-canvas-wrap">
+          <div class="chart-canvas-wrap" id="umkm-sales-wrap">
             <canvas id="umkmSalesChart"></canvas>
           </div>
+          <div class="chart-empty" id="umkm-sales-empty">
+            Belum ada data UMKM. Tambahkan produk di Brand &amp; Produk dan catatan performa untuk melihat perbandingan pendapatan.
+          </div>
         </div>
+
+        <!-- 2. Multi-Line Tren Penjualan per UMKM -->
         <div class="chart-card">
-          <h3>Tren Penjualan</h3>
-          <canvas id="salesChart"></canvas>
+          <div class="chart-header">
+            <h3>Tren Pertumbuhan Penjualan</h3>
+            <span class="chart-subtitle" id="sales-trend-subtitle">Perbandingan pertumbuhan antar-UMKM per periode</span>
+          </div>
+          <div class="chart-canvas-wrap" id="sales-chart-wrap">
+            <canvas id="salesChart"></canvas>
+          </div>
+          <div class="chart-empty" id="sales-chart-empty">
+            Belum ada data tren penjualan untuk filter yang dipilih.
+          </div>
         </div>
+
+        <!-- 3. Doughnut Online vs Offline / Pendapatan per Kanal -->
         <div class="chart-card">
-          <h3>Interaksi per Kanal</h3>
-          <canvas id="engagementChart"></canvas>
+          <div class="chart-header">
+            <h3>Komposisi Pendapatan per Kanal</h3>
+            <span class="chart-subtitle">Porsi penjualan Online vs Offline</span>
+          </div>
+          <div class="split-strip" id="online-offline-strip"></div>
+          <div class="chart-canvas-wrap compact" id="channel-rev-wrap">
+            <canvas id="channelRevenueChart"></canvas>
+          </div>
+          <div class="chart-empty" id="channel-rev-empty">
+            Belum ada data penjualan berdasarkan kanal.
+          </div>
+        </div>
+
+        <!-- 4. Combo Chart: Penjualan vs Engagement Rate per Kanal -->
+        <div class="chart-card">
+          <div class="chart-header">
+            <h3>Penjualan vs Engagement Rate per Kanal</h3>
+            <span class="chart-subtitle">Batang: Penjualan (Rp) • Garis: ER (%)</span>
+          </div>
+          <div class="chart-canvas-wrap" id="engagement-chart-wrap">
+            <canvas id="engagementChart"></canvas>
+          </div>
+          <div class="chart-empty" id="engagement-chart-empty">
+            Belum ada data kanal untuk dibandingkan.
+          </div>
+        </div>
+
+        <!-- 5. Marketing Funnel Konversi -->
+        <div class="chart-card">
+          <div class="chart-header">
+            <h3>Marketing Funnel Konversi</h3>
+            <span class="chart-subtitle">Alur konversi Jangkauan → Interaksi → Pesan → Penjualan</span>
+          </div>
+          <div id="funnel-container"></div>
+        </div>
+
+        <!-- 6. Grouped Bar: Anggaran vs Penjualan Kampanye (ROAS) -->
+        <div class="chart-card full-width">
+          <div class="chart-header">
+            <h3>Anggaran vs Penjualan Kampanye (ROAS)</h3>
+            <span class="chart-subtitle" id="roas-chart-subtitle">Perbandingan anggaran Campaign Tracker terhadap hasil penjualan</span>
+          </div>
+          <div class="roas-chips" id="roas-chips"></div>
+          <div class="chart-canvas-wrap" id="roas-chart-wrap">
+            <canvas id="roasChart"></canvas>
+          </div>
+          <div class="chart-empty" id="roas-chart-empty">
+            Belum ada data kampanye yang terhubung. Isi kolom <strong>Kampanye</strong> pada catatan performa sesuai nama kampanye di <strong>Campaign Tracker</strong>.
+          </div>
         </div>
       </section>
 

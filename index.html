@@ -5,8 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>IMC HUB — Beranda</title>
   <link rel="stylesheet" href="css/style.css" />
-  <!-- Library SheetJS untuk baca/export Excel -->
+  <!-- Library SheetJS & Chart.js -->
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
 </head>
 <body>
   <!-- Sidebar Navigasi -->
@@ -56,6 +58,10 @@
     <div class="container">
       <!-- Ringkasan Indikator (KPI) -->
       <section class="kpi-grid">
+        <div class="kpi-card navy">
+          <div class="kpi-value" id="kpi-umkm">0</div>
+          <div class="kpi-label">UMKM Terdaftar</div>
+        </div>
         <div class="kpi-card blue">
           <div class="kpi-value" id="kpi-konten">0</div>
           <div class="kpi-label">Konten</div>
@@ -75,6 +81,35 @@
         <div class="kpi-card teal">
           <div class="kpi-value" id="kpi-penjualan">Rp 0</div>
           <div class="kpi-label">Total Penjualan</div>
+        </div>
+      </section>
+
+      <!-- Ringkasan Grafik Beranda -->
+      <h2 class="section-title">Ringkasan Visual</h2>
+      <section class="charts-grid">
+        <div class="chart-card">
+          <div class="chart-header">
+            <h3>Top 5 UMKM Berdasarkan Penjualan</h3>
+            <span class="chart-subtitle">Klik batang untuk lihat detail performa UMKM</span>
+          </div>
+          <div class="chart-canvas-wrap compact" id="home-umkm-wrap">
+            <canvas id="homeUmkmChart"></canvas>
+          </div>
+          <div class="chart-empty" id="home-umkm-empty">
+            Belum ada data penjualan UMKM. Tambahkan catatan di menu Performa.
+          </div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-header">
+            <h3>Distribusi Status Konten</h3>
+            <span class="chart-subtitle" id="home-content-subtitle">Sebaran progres Content Planner</span>
+          </div>
+          <div class="chart-canvas-wrap compact" id="home-content-wrap">
+            <canvas id="homeContentChart"></canvas>
+          </div>
+          <div class="chart-empty" id="home-content-empty">
+            Belum ada rencana konten. Tambahkan jadwal di Content Planner.
+          </div>
         </div>
       </section>
 

@@ -1,7 +1,32 @@
 let editIndex = null;
 let umkmSalesChartInstance = null;
 let salesChartInstance = null;
+let channelRevenueChartInstance = null;
 let engagementChartInstance = null;
+let roasChartInstance = null;
+
+const CHART_PALETTE = [
+  "#1F7A8C",
+  "#2E64A8",
+  "#2D7D5B",
+  "#6B4E9B",
+  "#C87D28",
+  "#1E3A5F",
+  "#0F766E",
+  "#B45309"
+];
+
+const CHANNEL_COLORS = {
+  Instagram: "#2E64A8",
+  WhatsApp: "#2D7D5B",
+  TikTok: "#6B4E9B",
+  Marketplace: "#1F7A8C",
+  Offline: "#C87D28"
+};
+
+function getDataLabelsPlugin() {
+  return typeof ChartDataLabels !== "undefined" ? [ChartDataLabels] : [];
+}
 
 function formatAngka(num) {
   return (Number(num) || 0).toLocaleString("id-ID");
@@ -11,12 +36,41 @@ function formatRupiah(num) {
   return "Rp " + (Number(num) || 0).toLocaleString("id-ID");
 }
 
+function formatRupiahSingkat(num) {
+  const n = Number(num) || 0;
+  if (n >= 1_000_000_000) {
+    return "Rp " + (n / 1_000_000_000).toFixed(1).replace(".", ",") + " M";
+  }
+  if (n >= 1_000_000) {
+    return "Rp " + (n / 1_000_000).toFixed(1).replace(".", ",") + " jt";
+  }
+  if (n >= 1_000) {
+    return "Rp " + Math.round(n / 1_000).toLocaleString("id-ID") + " rb";
+  }
+  return "Rp " + n.toLocaleString("id-ID");
+}
+
+function formatPersen(val) {
+  return (Number(val) || 0).toFixed(1).replace(".", ",") + "%";
+}
+
 function escapeHtml(value) {
   return String(value ?? "")
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
+}
+
+function sortPeriodeNatural(a, b) {
+  return String(a).localeCompare(String(b), "id", { numeric: true, sensitivity: "base" });
+}
+
+function toggleChartEmpty(wrapId, emptyId, isEmpty) {
+  const wrap = document.getElementById(wrapId);
+  const empty = document.getElementById(emptyId);
+  if (wrap) wrap.style.display = isEmpty ? "none" : "block";
+  if (empty) empty.classList.toggle("visible", isEmpty);
 }
 
 function getAllUmkmList(db) {
@@ -86,6 +140,45 @@ function populateKampanyeDatalist() {
     .join("");
 }
 
+function computePeriodGrowth(rows, field) {
+  const byPeriode = {};
+  rows.forEach((r) => {
+    const p = String(r["Minggu / Periode"] || "").trim();
+    if (!p) return;
+    byPeriode[p] = (byPeriode[p] || 0) + (Number(r[field]) || 0);
+  });
+
+  const periodes = Object.keys(byPeriode).sort(sortPeriodeNatural);
+  if (periodes.length < 2) return null;
+
+  const prevKey = periodes[periodes.length - 2];
+  const currKey = periodes[periodes.length - 1];
+  const prevVal = byPeriode[prevKey];
+  const currVal = byPeriode[currKey];
+
+  if (prevVal === 0) {
+    if (currVal === 0) return { pct: 0, prevKey, currKey };
+    return { pct: 100, prevKey, currKey };
+  }
+
+  return {
+    pct: ((currVal - prevVal) / prevVal) * 100,
+    prevKey,
+    currKey
+  };
+}
+
+function renderTrendBadgeHtml(growth) {
+  if (!growth) return `<span class="trend-pill trend-neutral">Min. 2 periode utk tren</span>`;
+  if (growth.pct > 0.05) {
+    return `<span class="trend-pill trend-up">▲ +${formatPersen(growth.pct)}</span><span>${escapeHtml(growth.currKey)} vs ${escapeHtml(growth.prevKey)}</span>`;
+  }
+  if (growth.pct < -0.05) {
+    return `<span class="trend-pill trend-down">▼ ${formatPersen(growth.pct)}</span><span>${escapeHtml(growth.currKey)} vs ${escapeHtml(growth.prevKey)}</span>`;
+  }
+  return `<span class="trend-pill trend-neutral">• 0,0%</span><span>${escapeHtml(growth.currKey)} vs ${escapeHtml(growth.prevKey)}</span>`;
+}
+
 function renderPerformance() {
   const db = loadDB();
   populateUmkmFilter(db);
@@ -95,13 +188,11 @@ function renderPerformance() {
   const kanalFilter = document.getElementById("filter-kanal").value;
   const tbody = document.getElementById("perf-tbody");
 
-  // Baris yang difilter berdasarkan Kanal (untuk perbandingan pendapatan antar-UMKM)
   const kanalFilteredRows = allRows.filter((item) => {
     if (!kanalFilter) return true;
     return String(item["Kanal"] || "") === kanalFilter;
   });
 
-  // Baris yang difilter berdasarkan UMKM + Kanal (untuk KPI, Tren, Interaksi, & Tabel)
   const filtered = allRows
     .map((item, index) => ({ item, index }))
     .filter(({ item }) => {
@@ -120,6 +211,19 @@ function renderPerformance() {
   document.getElementById("perf-interaksi").textContent = formatAngka(totalInteraksi);
   document.getElementById("perf-pesan").textContent = formatAngka(totalPesan);
   document.getElementById("perf-penjualan").textContent = formatRupiah(totalPenjualan);
+
+  // KPI Sub-metrics & Period Growth
+  const reachGrowth = computePeriodGrowth(sourceForMetrics, "Jangkauan");
+  const salesGrowth = computePeriodGrowth(sourceForMetrics, "Penjualan (Rp)");
+  const er = totalJangkauan > 0 ? (totalInteraksi / totalJangkauan) * 100 : 0;
+  const leadRate = totalInteraksi > 0 ? (totalPesan / totalInteraksi) * 100 : 0;
+
+  document.getElementById("perf-jangkauan-sub").innerHTML = renderTrendBadgeHtml(reachGrowth);
+  document.getElementById("perf-interaksi-sub").innerHTML =
+    `<span class="trend-pill ${er >= 5 ? "trend-up" : "trend-neutral"}">ER ${formatPersen(er)}</span><span>dari total jangkauan</span>`;
+  document.getElementById("perf-pesan-sub").innerHTML =
+    `<span class="trend-pill ${leadRate >= 5 ? "trend-up" : "trend-neutral"}">Lead ${formatPersen(leadRate)}</span><span>dari total interaksi</span>`;
+  document.getElementById("perf-penjualan-sub").innerHTML = renderTrendBadgeHtml(salesGrowth);
 
   if (filtered.length === 0) {
     tbody.innerHTML = `
@@ -170,15 +274,21 @@ function renderPerformance() {
 }
 
 function renderCharts(db, rows, kanalFilteredRows, umkmFilter, kanalFilter) {
-  const umkmSalesCtx = document.getElementById("umkmSalesChart").getContext("2d");
-  const salesCtx = document.getElementById("salesChart").getContext("2d");
-  const engCtx = document.getElementById("engagementChart").getContext("2d");
+  renderUmkmSalesChart(db, kanalFilteredRows, umkmFilter, kanalFilter);
+  renderMultiLineSalesChart(rows, umkmFilter);
+  renderChannelRevenueChart(rows);
+  renderChannelComboChart(rows);
+  renderFunnelWidget(rows);
+  renderRoasChart(db, rows, umkmFilter);
+}
 
-  if (umkmSalesChartInstance) umkmSalesChartInstance.destroy();
-  if (salesChartInstance) salesChartInstance.destroy();
-  if (engagementChartInstance) engagementChartInstance.destroy();
+/* 1. Pendapatan per UMKM + Cross-Filter Klik */
+function renderUmkmSalesChart(db, kanalFilteredRows, umkmFilter, kanalFilter) {
+  if (umkmSalesChartInstance) {
+    umkmSalesChartInstance.destroy();
+    umkmSalesChartInstance = null;
+  }
 
-  // 1. Bar Chart: Pendapatan (Penjualan) per UMKM
   const umkmMap = {};
   getAllUmkmList(db).forEach((nama) => {
     umkmMap[nama] = 0;
@@ -188,38 +298,43 @@ function renderCharts(db, rows, kanalFilteredRows, umkmFilter, kanalFilter) {
     umkmMap[nama] = (umkmMap[nama] || 0) + (Number(r["Penjualan (Rp)"]) || 0);
   });
 
-  const umkmEntries = Object.entries(umkmMap).sort((a, b) => b[1] - a[1]);
-  const umkmLabels = umkmEntries.map(([nama]) => nama);
-  const umkmValues = umkmEntries.map(([, total]) => total);
-
-  const palette = ["#1F7A8C", "#2E64A8", "#2D7D5B", "#6B4E9B", "#C87D28", "#1E3A5F"];
-  const umkmColors = umkmLabels.map((nama, idx) => {
-    if (umkmFilter) {
-      return nama === umkmFilter ? "#1F7A8C" : "rgba(148, 163, 184, 0.35)";
-    }
-    return palette[idx % palette.length];
-  });
+  const entries = Object.entries(umkmMap).sort((a, b) => b[1] - a[1]);
+  const isEmpty = entries.length === 0;
+  toggleChartEmpty("umkm-sales-wrap", "umkm-sales-empty", isEmpty);
 
   const subtitleEl = document.getElementById("umkm-chart-subtitle");
   if (subtitleEl) {
     const parts = [];
     if (kanalFilter) parts.push(`Kanal: ${kanalFilter}`);
-    if (umkmFilter) parts.push(`Sorotan: ${umkmFilter}`);
-    subtitleEl.textContent =
-      parts.length > 0
-        ? `Akumulasi penjualan (Rp) per UMKM • ${parts.join(" • ")}`
-        : "Akumulasi total penjualan (Rp) masing-masing UMKM";
+    if (umkmFilter) parts.push(`Filter aktif: ${umkmFilter} (klik lagi untuk reset)`);
+    else parts.push("Klik batang UMKM untuk filter otomatis");
+    subtitleEl.textContent = parts.join(" • ");
   }
 
-  umkmSalesChartInstance = new Chart(umkmSalesCtx, {
+  if (isEmpty) return;
+
+  const labels = entries.map(([nama]) => nama);
+  const values = entries.map(([, total]) => total);
+  const grandTotal = values.reduce((s, v) => s + v, 0);
+
+  const colors = labels.map((nama, idx) => {
+    if (umkmFilter) {
+      return nama === umkmFilter ? "#1F7A8C" : "rgba(148, 163, 184, 0.35)";
+    }
+    return CHART_PALETTE[idx % CHART_PALETTE.length];
+  });
+
+  const ctx = document.getElementById("umkmSalesChart").getContext("2d");
+  umkmSalesChartInstance = new Chart(ctx, {
     type: "bar",
+    plugins: getDataLabelsPlugin(),
     data: {
-      labels: umkmLabels,
+      labels,
       datasets: [
         {
           label: "Pendapatan (Rp)",
-          data: umkmValues,
-          backgroundColor: umkmColors,
+          data: values,
+          backgroundColor: colors,
           borderRadius: 6,
           maxBarThickness: 56
         }
@@ -228,11 +343,38 @@ function renderCharts(db, rows, kanalFilteredRows, umkmFilter, kanalFilter) {
     options: {
       responsive: true,
       maintainAspectRatio: false,
+      layout: { padding: { top: 22 } },
+      onHover: (event, elements) => {
+        if (event.native && event.native.target) {
+          event.native.target.style.cursor = elements.length ? "pointer" : "default";
+        }
+      },
+      onClick: (_event, elements) => {
+        if (!elements.length) return;
+        const clickedUmkm = labels[elements[0].index];
+        if (!clickedUmkm || clickedUmkm === "Tanpa UMKM") return;
+        const filterEl = document.getElementById("filter-umkm");
+        if (!filterEl) return;
+        filterEl.value = filterEl.value === clickedUmkm ? "" : clickedUmkm;
+        renderPerformance();
+      },
       plugins: {
         legend: { display: false },
+        datalabels: {
+          anchor: "end",
+          align: "top",
+          offset: 2,
+          color: "#1E3A5F",
+          font: { size: 11, weight: "700" },
+          formatter: (val) => (val > 0 ? formatRupiahSingkat(val) : "Rp 0")
+        },
         tooltip: {
           callbacks: {
-            label: (ctx) => "Pendapatan: " + formatRupiah(ctx.parsed.y)
+            label: (c) => {
+              const v = Number(c.parsed.y) || 0;
+              const share = grandTotal > 0 ? ` (${formatPersen((v / grandTotal) * 100)})` : "";
+              return `Pendapatan: ${formatRupiah(v)}${share}`;
+            }
           }
         }
       },
@@ -240,89 +382,515 @@ function renderCharts(db, rows, kanalFilteredRows, umkmFilter, kanalFilter) {
         y: {
           beginAtZero: true,
           ticks: {
-            callback: (val) => "Rp " + Number(val).toLocaleString("id-ID")
+            callback: (val) => formatRupiahSingkat(val)
           }
         }
       }
     }
   });
+}
 
-  // 2. Line Chart: Tren Penjualan per baris/periode
-  const labelsPeriode = rows.map((r, idx) => {
-    const periode = r["Minggu / Periode"] || `Data ${idx + 1}`;
-    const umkm = String(r["Nama UMKM"] || "").trim();
-    return !umkmFilter && umkm ? `${periode} (${umkm})` : periode;
+/* 2. Multi-Line Chart: Tren Pertumbuhan Penjualan per UMKM */
+function renderMultiLineSalesChart(rows, umkmFilter) {
+  if (salesChartInstance) {
+    salesChartInstance.destroy();
+    salesChartInstance = null;
+  }
+
+  const isEmpty = rows.length === 0;
+  toggleChartEmpty("sales-chart-wrap", "sales-chart-empty", isEmpty);
+
+  const sub = document.getElementById("sales-trend-subtitle");
+  if (sub) {
+    sub.textContent = umkmFilter
+      ? `Tren penjualan ${umkmFilter} per periode`
+      : "Perbandingan pertumbuhan antar-UMKM per periode";
+  }
+
+  if (isEmpty) return;
+
+  const periodesSet = new Set();
+  const umkmSet = new Set();
+  const matrix = {};
+
+  rows.forEach((r, idx) => {
+    const p = String(r["Minggu / Periode"] || "").trim() || `Data ${idx + 1}`;
+    const u = String(r["Nama UMKM"] || "").trim() || "Tanpa UMKM";
+    periodesSet.add(p);
+    umkmSet.add(u);
+    if (!matrix[u]) matrix[u] = {};
+    matrix[u][p] = (matrix[u][p] || 0) + (Number(r["Penjualan (Rp)"]) || 0);
   });
-  const valuesPenjualan = rows.map((r) => Number(r["Penjualan (Rp)"]) || 0);
 
-  salesChartInstance = new Chart(salesCtx, {
+  const periodes = Array.from(periodesSet).sort(sortPeriodeNatural);
+  const umkms = Array.from(umkmSet).sort((a, b) => a.localeCompare(b, "id"));
+  const singleSeries = umkms.length === 1;
+
+  const datasets = umkms.map((u, idx) => {
+    const color = CHART_PALETTE[idx % CHART_PALETTE.length];
+    return {
+      label: u,
+      data: periodes.map((p) => (matrix[u] && matrix[u][p] !== undefined ? matrix[u][p] : 0)),
+      borderColor: color,
+      backgroundColor: singleSeries ? "rgba(31, 122, 140, 0.14)" : color,
+      borderWidth: 2.5,
+      pointRadius: 4,
+      pointHoverRadius: 6,
+      tension: 0.3,
+      fill: singleSeries
+    };
+  });
+
+  const ctx = document.getElementById("salesChart").getContext("2d");
+  salesChartInstance = new Chart(ctx, {
     type: "line",
+    plugins: singleSeries ? getDataLabelsPlugin() : [],
     data: {
-      labels: labelsPeriode,
+      labels: periodes,
+      datasets
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      layout: { padding: { top: singleSeries ? 20 : 6 } },
+      interaction: { mode: "index", intersect: false },
+      plugins: {
+        legend: {
+          display: !singleSeries,
+          position: "bottom",
+          labels: { boxWidth: 12, font: { size: 11 } }
+        },
+        datalabels: {
+          display: singleSeries,
+          align: "top",
+          offset: 4,
+          color: "#1E3A5F",
+          font: { size: 10, weight: "700" },
+          formatter: (val) => (val > 0 ? formatRupiahSingkat(val) : "")
+        },
+        tooltip: {
+          callbacks: {
+            label: (c) => `${c.dataset.label}: ${formatRupiah(c.parsed.y)}`
+          }
+        }
+      },
+      scales: {
+        y: {
+          beginAtZero: true,
+          ticks: {
+            callback: (val) => formatRupiahSingkat(val)
+          }
+        }
+      }
+    }
+  });
+}
+
+/* 3. Doughnut Chart: Komposisi Pendapatan per Kanal (Online vs Offline) */
+function renderChannelRevenueChart(rows) {
+  if (channelRevenueChartInstance) {
+    channelRevenueChartInstance.destroy();
+    channelRevenueChartInstance = null;
+  }
+
+  const kanalMap = {};
+  let onlineTotal = 0;
+  let offlineTotal = 0;
+
+  rows.forEach((r) => {
+    const k = String(r["Kanal"] || "").trim() || "Lainnya";
+    const sales = Number(r["Penjualan (Rp)"]) || 0;
+    kanalMap[k] = (kanalMap[k] || 0) + sales;
+    if (k.toLowerCase() === "offline") {
+      offlineTotal += sales;
+    } else {
+      onlineTotal += sales;
+    }
+  });
+
+  const entries = Object.entries(kanalMap)
+    .filter(([, v]) => v > 0)
+    .sort((a, b) => b[1] - a[1]);
+
+  const grandTotal = onlineTotal + offlineTotal;
+  const stripEl = document.getElementById("online-offline-strip");
+  if (stripEl) {
+    if (grandTotal > 0) {
+      const onlinePct = (onlineTotal / grandTotal) * 100;
+      const offlinePct = (offlineTotal / grandTotal) * 100;
+      stripEl.innerHTML = `
+        <span class="split-pill split-online">Online: ${formatPersen(onlinePct)} (${formatRupiahSingkat(onlineTotal)})</span>
+        <span class="split-pill split-offline">Offline: ${formatPersen(offlinePct)} (${formatRupiahSingkat(offlineTotal)})</span>
+      `;
+    } else {
+      stripEl.innerHTML = "";
+    }
+  }
+
+  const isEmpty = entries.length === 0;
+  toggleChartEmpty("channel-rev-wrap", "channel-rev-empty", isEmpty);
+  if (isEmpty) return;
+
+  const labels = entries.map(([k]) => k);
+  const values = entries.map(([, v]) => v);
+  const bgColors = labels.map((k, idx) => CHANNEL_COLORS[k] || CHART_PALETTE[idx % CHART_PALETTE.length]);
+
+  const ctx = document.getElementById("channelRevenueChart").getContext("2d");
+  channelRevenueChartInstance = new Chart(ctx, {
+    type: "doughnut",
+    plugins: getDataLabelsPlugin(),
+    data: {
+      labels,
       datasets: [
         {
-          label: "Penjualan (Rp)",
-          data: valuesPenjualan,
-          borderColor: "#1F7A8C",
-          backgroundColor: "rgba(31, 122, 140, 0.12)",
-          borderWidth: 2.5,
-          tension: 0.3,
-          fill: true
+          data: values,
+          backgroundColor: bgColors,
+          borderColor: "#FFFFFF",
+          borderWidth: 2
         }
       ]
     },
     options: {
       responsive: true,
+      maintainAspectRatio: false,
+      cutout: "58%",
       plugins: {
-        legend: { display: false },
+        legend: {
+          position: "right",
+          labels: { boxWidth: 12, font: { size: 11 } }
+        },
+        datalabels: {
+          color: "#FFFFFF",
+          font: { size: 11, weight: "700" },
+          formatter: (val) => {
+            const pct = grandTotal > 0 ? (val / grandTotal) * 100 : 0;
+            return pct >= 6 ? Math.round(pct) + "%" : "";
+          }
+        },
         tooltip: {
           callbacks: {
-            label: (ctx) => "Penjualan: " + formatRupiah(ctx.parsed.y)
-          }
-        }
-      },
-      scales: {
-        y: {
-          beginAtZero: true,
-          ticks: {
-            callback: (val) => "Rp " + Number(val).toLocaleString("id-ID")
+            label: (c) => {
+              const v = Number(c.parsed) || 0;
+              const pct = grandTotal > 0 ? formatPersen((v / grandTotal) * 100) : "0%";
+              return `${c.label}: ${formatRupiah(v)} (${pct})`;
+            }
           }
         }
       }
     }
   });
+}
 
-  // 3. Bar Chart: Akumulasi Interaksi per Kanal
-  const kanalMap = {};
+/* 4. Combo Chart (Bar + Line): Penjualan (Rp) vs Engagement Rate (%) per Kanal */
+function renderChannelComboChart(rows) {
+  if (engagementChartInstance) {
+    engagementChartInstance.destroy();
+    engagementChartInstance = null;
+  }
+
+  const kanalStats = {};
   rows.forEach((r) => {
-    const k = r["Kanal"] || "Lainnya";
-    kanalMap[k] = (kanalMap[k] || 0) + (Number(r["Interaksi"]) || 0);
+    const k = String(r["Kanal"] || "").trim() || "Lainnya";
+    if (!kanalStats[k]) {
+      kanalStats[k] = { sales: 0, reach: 0, interactions: 0 };
+    }
+    kanalStats[k].sales += Number(r["Penjualan (Rp)"]) || 0;
+    kanalStats[k].reach += Number(r["Jangkauan"]) || 0;
+    kanalStats[k].interactions += Number(r["Interaksi"]) || 0;
   });
 
-  const kanalLabels = Object.keys(kanalMap);
-  const kanalValues = Object.values(kanalMap);
+  const labels = Object.keys(kanalStats);
+  const isEmpty = labels.length === 0;
+  toggleChartEmpty("engagement-chart-wrap", "engagement-chart-empty", isEmpty);
+  if (isEmpty) return;
 
-  engagementChartInstance = new Chart(engCtx, {
+  const salesVals = labels.map((k) => kanalStats[k].sales);
+  const erVals = labels.map((k) => {
+    const s = kanalStats[k];
+    return s.reach > 0 ? Number(((s.interactions / s.reach) * 100).toFixed(1)) : 0;
+  });
+  const barColors = labels.map(
+    (k, idx) => (CHANNEL_COLORS[k] || CHART_PALETTE[idx % CHART_PALETTE.length]) + "CC"
+  );
+
+  const ctx = document.getElementById("engagementChart").getContext("2d");
+  engagementChartInstance = new Chart(ctx, {
     type: "bar",
     data: {
-      labels: kanalLabels,
+      labels,
       datasets: [
         {
-          label: "Interaksi",
-          data: kanalValues,
-          backgroundColor: ["#2E64A8", "#2D7D5B", "#6B4E9B", "#C87D28", "#1F7A8C"],
-          borderRadius: 6
+          type: "bar",
+          label: "Penjualan (Rp)",
+          data: salesVals,
+          backgroundColor: barColors,
+          borderRadius: 6,
+          maxBarThickness: 44,
+          yAxisID: "ySales",
+          order: 2
+        },
+        {
+          type: "line",
+          label: "Engagement Rate (%)",
+          data: erVals,
+          borderColor: "#1E3A5F",
+          backgroundColor: "#1E3A5F",
+          borderWidth: 2.5,
+          pointRadius: 4,
+          tension: 0.25,
+          yAxisID: "yER",
+          order: 1
         }
       ]
     },
     options: {
       responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: "index", intersect: false },
       plugins: {
-        legend: { display: false }
+        legend: {
+          position: "bottom",
+          labels: { boxWidth: 12, font: { size: 11 } }
+        },
+        tooltip: {
+          callbacks: {
+            label: (c) => {
+              if (c.dataset.yAxisID === "ySales") {
+                return `Penjualan: ${formatRupiah(c.parsed.y)}`;
+              }
+              const k = labels[c.dataIndex];
+              const inter = kanalStats[k] ? kanalStats[k].interactions : 0;
+              return `ER: ${formatPersen(c.parsed.y)} (${formatAngka(inter)} interaksi)`;
+            }
+          }
+        }
+      },
+      scales: {
+        ySales: {
+          type: "linear",
+          position: "left",
+          beginAtZero: true,
+          ticks: {
+            callback: (val) => formatRupiahSingkat(val)
+          }
+        },
+        yER: {
+          type: "linear",
+          position: "right",
+          beginAtZero: true,
+          grid: { drawOnChartArea: false },
+          ticks: {
+            callback: (val) => val + "%"
+          }
+        }
+      }
+    }
+  });
+}
+
+/* 5. Marketing Funnel Konversi (Jangkauan -> Interaksi -> Pesan Masuk -> Penjualan) */
+function renderFunnelWidget(rows) {
+  const container = document.getElementById("funnel-container");
+  if (!container) return;
+
+  if (rows.length === 0) {
+    container.innerHTML = `<div class="chart-empty visible">Belum ada data untuk menampilkan corong konversi.</div>`;
+    return;
+  }
+
+  const reach = rows.reduce((s, r) => s + (Number(r["Jangkauan"]) || 0), 0);
+  const interactions = rows.reduce((s, r) => s + (Number(r["Interaksi"]) || 0), 0);
+  const leads = rows.reduce((s, r) => s + (Number(r["Pesan Masuk"]) || 0), 0);
+  const sales = rows.reduce((s, r) => s + (Number(r["Penjualan (Rp)"]) || 0), 0);
+
+  const er = reach > 0 ? (interactions / reach) * 100 : 0;
+  const leadFromInter = interactions > 0 ? (leads / interactions) * 100 : 0;
+  const leadFromReach = reach > 0 ? (leads / reach) * 100 : 0;
+  const revPerLead = leads > 0 ? sales / leads : 0;
+
+  const maxCount = Math.max(reach, interactions, leads, 1);
+  const reachW = reach > 0 ? Math.max(16, (reach / maxCount) * 100) : 0;
+  const interW = interactions > 0 ? Math.max(16, (interactions / maxCount) * 100) : 0;
+  const leadsW = leads > 0 ? Math.max(16, (leads / maxCount) * 100) : 0;
+
+  container.innerHTML = `
+    <div class="funnel-list">
+      <div class="funnel-stage">
+        <div class="funnel-stage-head">
+          <span class="funnel-stage-name">1. Jangkauan (Awareness)</span>
+          <span class="funnel-stage-val">${formatAngka(reach)}</span>
+        </div>
+        <div class="funnel-track">
+          <div class="funnel-bar" style="width:${reachW}%; background:#2E64A8;">100%</div>
+        </div>
+      </div>
+
+      <div class="funnel-connector">
+        <span>↓ Konversi ke Interaksi:</span>
+        <span class="funnel-rate-badge">ER ${formatPersen(er)}</span>
+      </div>
+
+      <div class="funnel-stage">
+        <div class="funnel-stage-head">
+          <span class="funnel-stage-name">2. Interaksi (Engagement)</span>
+          <span class="funnel-stage-val">${formatAngka(interactions)}</span>
+        </div>
+        <div class="funnel-track">
+          <div class="funnel-bar" style="width:${interW}%; background:#6B4E9B;">${formatPersen(er)}</div>
+        </div>
+      </div>
+
+      <div class="funnel-connector">
+        <span>↓ Konversi ke Pesan Masuk:</span>
+        <span class="funnel-rate-badge">Lead Rate ${formatPersen(leadFromInter)}</span>
+      </div>
+
+      <div class="funnel-stage">
+        <div class="funnel-stage-head">
+          <span class="funnel-stage-name">3. Pesan Masuk (Leads)</span>
+          <span class="funnel-stage-val">${formatAngka(leads)}</span>
+        </div>
+        <div class="funnel-track">
+          <div class="funnel-bar" style="width:${leadsW}%; background:#1F7A8C;">${formatPersen(leadFromReach)} dari jangkauan</div>
+        </div>
+      </div>
+
+      <div class="funnel-summary-row">
+        <div>Total Penjualan: <strong>${formatRupiah(sales)}</strong></div>
+        <div>Nilai / Pesan Masuk: <strong>${leads > 0 ? formatRupiah(Math.round(revPerLead)) : "-"}</strong></div>
+      </div>
+    </div>
+  `;
+}
+
+/* 6. Grouped Bar: Anggaran vs Penjualan Kampanye (ROAS) */
+function renderRoasChart(db, rows, umkmFilter) {
+  if (roasChartInstance) {
+    roasChartInstance.destroy();
+    roasChartInstance = null;
+  }
+
+  const budgetMap = {};
+  (db.Campaign_Tracker || []).forEach((c) => {
+    const nama = String(c["Nama Kampanye"] || "").trim();
+    if (!nama) return;
+    budgetMap[nama] = (budgetMap[nama] || 0) + (Number(c["Anggaran (Rp)"]) || 0);
+  });
+
+  const salesByCampaign = {};
+  rows.forEach((r) => {
+    const nama = String(r["Kampanye"] || "").trim();
+    if (!nama) return;
+    salesByCampaign[nama] = (salesByCampaign[nama] || 0) + (Number(r["Penjualan (Rp)"]) || 0);
+  });
+
+  // Gabungkan kampanye yang tampil: jika filter UMKM aktif, fokus ke kampanye yang muncul di performa UMKM tsb
+  const campaignNames = umkmFilter
+    ? Object.keys(salesByCampaign)
+    : Array.from(new Set([...Object.keys(budgetMap), ...Object.keys(salesByCampaign)]));
+
+  const validCampaigns = campaignNames
+    .map((nama) => ({
+      nama,
+      anggaran: budgetMap[nama] || 0,
+      penjualan: salesByCampaign[nama] || 0
+    }))
+    .filter((c) => c.anggaran > 0 || c.penjualan > 0)
+    .sort((a, b) => b.penjualan - a.penjualan);
+
+  const chipsEl = document.getElementById("roas-chips");
+  const isEmpty = validCampaigns.length === 0;
+  toggleChartEmpty("roas-chart-wrap", "roas-chart-empty", isEmpty);
+
+  if (chipsEl) {
+    if (isEmpty) {
+      chipsEl.innerHTML = "";
+    } else {
+      const totalBudget = validCampaigns.reduce((s, c) => s + c.anggaran, 0);
+      const totalRev = validCampaigns.reduce((s, c) => s + c.penjualan, 0);
+      const overallRoas = totalBudget > 0 ? totalRev / totalBudget : null;
+
+      chipsEl.innerHTML = `
+        <span class="roas-chip">Total Anggaran: <strong>${formatRupiah(totalBudget)}</strong></span>
+        <span class="roas-chip">Penjualan Kampanye: <strong>${formatRupiah(totalRev)}</strong></span>
+        ${
+          overallRoas !== null
+            ? `<span class="roas-chip ${overallRoas >= 1 ? "roas-good" : "roas-low"}">Rata-rata ROAS: <strong>${overallRoas.toFixed(2).replace(".", ",")}x</strong></span>`
+            : ""
+        }
+      `;
+    }
+  }
+
+  if (isEmpty) return;
+
+  const labels = validCampaigns.map((c) => c.nama);
+  const budgets = validCampaigns.map((c) => c.anggaran);
+  const revenues = validCampaigns.map((c) => c.penjualan);
+
+  const ctx = document.getElementById("roasChart").getContext("2d");
+  roasChartInstance = new Chart(ctx, {
+    type: "bar",
+    plugins: getDataLabelsPlugin(),
+    data: {
+      labels,
+      datasets: [
+        {
+          label: "Anggaran (Rp)",
+          data: budgets,
+          backgroundColor: "#C87D28",
+          borderRadius: 6,
+          maxBarThickness: 38
+        },
+        {
+          label: "Penjualan (Rp)",
+          data: revenues,
+          backgroundColor: "#2D7D5B",
+          borderRadius: 6,
+          maxBarThickness: 38
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      layout: { padding: { top: 20 } },
+      interaction: { mode: "index", intersect: false },
+      plugins: {
+        legend: {
+          position: "bottom",
+          labels: { boxWidth: 12, font: { size: 11 } }
+        },
+        datalabels: {
+          anchor: "end",
+          align: "top",
+          offset: 2,
+          color: "#1E3A5F",
+          font: { size: 10, weight: "700" },
+          formatter: (val) => (val > 0 ? formatRupiahSingkat(val) : "")
+        },
+        tooltip: {
+          callbacks: {
+            label: (c) => `${c.dataset.label}: ${formatRupiah(c.parsed.y)}`,
+            afterBody: (items) => {
+              if (!items.length) return "";
+              const idx = items[0].dataIndex;
+              const row = validCampaigns[idx];
+              if (row.anggaran > 0) {
+                const roas = (row.penjualan / row.anggaran).toFixed(2).replace(".", ",");
+                return `ROAS: ${roas}x`;
+              }
+              return "ROAS: (Anggaran belum diisi di Campaign Tracker)";
+            }
+          }
+        }
       },
       scales: {
         y: {
-          beginAtZero: true
+          beginAtZero: true,
+          ticks: {
+            callback: (val) => formatRupiahSingkat(val)
+          }
         }
       }
     }
@@ -434,5 +1002,15 @@ document.addEventListener("DOMContentLoaded", async () => {
   document.getElementById("perf-form").addEventListener("submit", savePerformance);
 
   await initDB();
+
+  // Dukung deep-link dari Beranda (?umkm=Nama%20UMKM)
+  const params = new URLSearchParams(window.location.search);
+  const initialUmkm = params.get("umkm");
+  if (initialUmkm) {
+    populateUmkmFilter(loadDB());
+    const sel = document.getElementById("filter-umkm");
+    if (sel) sel.value = initialUmkm;
+  }
+
   renderPerformance();
 });

@@ -494,9 +494,44 @@ body {
   color: var(--navy);
 }
 
+.perf-kpi-sub {
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.trend-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.trend-up {
+  background: var(--green-bg);
+  color: var(--green);
+}
+
+.trend-down {
+  background: #FEE2E2;
+  color: #B91C1C;
+}
+
+.trend-neutral {
+  background: #F1F5F9;
+  color: var(--muted);
+}
+
 .charts-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
   gap: 18px;
   margin-bottom: 22px;
 }
@@ -506,6 +541,8 @@ body {
   border: 1px solid var(--border);
   border-radius: 12px;
   padding: 18px;
+  display: flex;
+  flex-direction: column;
 }
 
 .chart-card h3 {
@@ -539,7 +576,185 @@ body {
 
 .chart-canvas-wrap {
   position: relative;
-  height: 260px;
+  height: 270px;
+  width: 100%;
+}
+
+.chart-canvas-wrap.tall {
+  height: 300px;
+}
+
+.chart-canvas-wrap.compact {
+  height: 240px;
+}
+
+.chart-empty {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  min-height: 200px;
+  padding: 20px;
+  color: var(--muted);
+  font-size: 13px;
+  background: #F8FAFC;
+  border-radius: 8px;
+  border: 1px dashed var(--border);
+}
+
+.chart-empty.visible {
+  display: flex;
+}
+
+/* Online vs Offline Summary Strip */
+.split-strip {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.split-pill {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+
+.split-online {
+  background: var(--blue-bg);
+  color: var(--blue);
+}
+
+.split-offline {
+  background: var(--amber-bg);
+  color: var(--amber);
+}
+
+/* Marketing Conversion Funnel */
+.funnel-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 4px 0;
+}
+
+.funnel-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.funnel-stage-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+}
+
+.funnel-stage-name {
+  font-weight: 700;
+  color: var(--navy);
+}
+
+.funnel-stage-val {
+  font-weight: 700;
+  color: var(--text);
+}
+
+.funnel-track {
+  width: 100%;
+  height: 28px;
+  background: #F1F5F9;
+  border-radius: 8px;
+  overflow: hidden;
+  position: relative;
+}
+
+.funnel-bar {
+  height: 100%;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: width 0.35s ease;
+}
+
+.funnel-connector {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-left: 8px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.funnel-rate-badge {
+  background: #F1F5F9;
+  color: var(--navy);
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.funnel-summary-row {
+  margin-top: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.funnel-summary-row strong {
+  color: var(--navy);
+}
+
+/* ROAS Summary Chips */
+.roas-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.roas-chip {
+  font-size: 12px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: #F8FAFC;
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+
+.roas-chip strong {
+  color: var(--navy);
+}
+
+.roas-good {
+  background: var(--green-bg);
+  border-color: #C6E7D6;
+  color: var(--green);
+}
+
+.roas-low {
+  background: var(--amber-bg);
+  border-color: #F3D9B1;
+  color: var(--amber);
+}
+
+.kpi-card.navy { background: var(--navy); }
+
+.badge-danger {
+  background: #FEE2E2;
+  color: #991B1B;
 }
 
 .perf-top-filter {
