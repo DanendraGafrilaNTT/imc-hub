@@ -2,18 +2,7 @@
   "Brand_Product": [],
   "Content_Planner": [],
   "Asset_Library": [],
-  "Campaign_Tracker": [
-    {
-      "ID Kampanye": "CMP-002",
-      "Nama Kampanye": "Promo Akhir Tahun Bundling",
-      "Tujuan": "Meningkatkan repeat order",
-      "Tanggal Mulai": "2026-12-22",
-      "Tanggal Selesai": "2026-12-31",
-      "Anggaran (Rp)": 500000,
-      "Status": "Rencana",
-      "Hasil Sementara": "Menunggu desain poster"
-    }
-  ],
+  "Campaign_Tracker": [],
   "Performance_Dashboard": [
     {
       "Minggu / Periode": "Mgg 1",
