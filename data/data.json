@@ -3,15 +3,6 @@
   "Content_Planner": [],
   "Asset_Library": [
     {
-      "ID Aset": "AST-003",
-      "Nama Aset": "Video Reels Teaser Peluncuran",
-      "Jenis Aset": "Video",
-      "Produk Terkait": "Kopi Susu Gula Aren",
-      "Link File / Drive": "https://drive.google.com/example-3",
-      "Caption / Catatan": "Durasi 15 detik, musik ceria",
-      "Tanggal Upload": "2026-12-12"
-    },
-    {
       "ID Aset": "AST-004",
       "Nama Aset": "Template Caption Peluncuran",
       "Jenis Aset": "Caption",
