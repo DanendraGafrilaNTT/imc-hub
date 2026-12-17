@@ -1,5 +1,16 @@
 {
-  "Brand_Product": [],
+  "Brand_Product": [
+    {
+      "Kode Produk": "PRD-001",
+      "Nama Produk": "Choco Berry",
+      "Kategori": "Makanan",
+      "Harga (Rp)": 15000,
+      "Target Pasar": "Mahasiswa",
+      "Keunggulan": "",
+      "Pesan Kunci": "",
+      "Gaya Bahasa": ""
+    }
+  ],
   "Content_Planner": [],
   "Asset_Library": [],
   "Campaign_Tracker": [],
