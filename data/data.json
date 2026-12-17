@@ -21,6 +21,28 @@
       "Keunggulan": "",
       "Pesan Kunci": "",
       "Gaya Bahasa": ""
+    },
+    {
+      "Kode Produk": "PRD-003",
+      "Nama UMKM": "Nomu",
+      "Nama Produk": "Dubai Chewy Cookie",
+      "Kategori": "Makanan",
+      "Harga (Rp)": 10000,
+      "Target Pasar": "Mahasiswa",
+      "Keunggulan": "",
+      "Pesan Kunci": "",
+      "Gaya Bahasa": ""
+    },
+    {
+      "Kode Produk": "PRD-004",
+      "Nama UMKM": "Nomu",
+      "Nama Produk": "Chocoberry Dubai",
+      "Kategori": "Makanan",
+      "Harga (Rp)": 25000,
+      "Target Pasar": "Mahasiswa",
+      "Keunggulan": "",
+      "Pesan Kunci": "",
+      "Gaya Bahasa": ""
     }
   ],
   "Content_Planner": [
@@ -36,18 +58,7 @@
     }
   ],
   "Asset_Library": [],
-  "Campaign_Tracker": [
-    {
-      "ID Kampanye": "CMP-001",
-      "Nama Kampanye": "Chocomint Campaingn",
-      "Tujuan": "Restock Chocomint dari vendor dan dijual kembali",
-      "Tanggal Mulai": "2026-12-16",
-      "Tanggal Selesai": "2026-12-17",
-      "Anggaran (Rp)": 8750000,
-      "Status": "Selesai",
-      "Hasil Sementara": "Selesai"
-    }
-  ],
+  "Campaign_Tracker": [],
   "Performance_Dashboard": [
     {
       "Nama UMKM": "Bagi Kopi - Cimahi",
@@ -69,6 +80,17 @@
       "Interaksi": 250,
       "Pesan Masuk": 250,
       "Penjualan (Rp)": 8750000,
+      "Catatan Evaluasi": ""
+    },
+    {
+      "Nama UMKM": "Nomu",
+      "Minggu / Periode": "Mgg 1",
+      "Kanal": "Offline",
+      "Kampanye": "",
+      "Jangkauan": 0,
+      "Interaksi": 100,
+      "Pesan Masuk": 100,
+      "Penjualan (Rp)": 1500000,
       "Catatan Evaluasi": ""
     }
   ]
