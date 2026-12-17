@@ -1,7 +1,42 @@
 {
-  "Brand_Product": [],
+  "Brand_Product": [
+    {
+      "Kode Produk": "PRD-001",
+      "Nama UMKM": "Bagi Kopi - Cimahi",
+      "Nama Produk": "Choco Mint",
+      "Kategori": "Makanan",
+      "Harga (Rp)": 35000,
+      "Target Pasar": "Civitas akademika dan mahasiswa",
+      "Keunggulan": "",
+      "Pesan Kunci": "",
+      "Gaya Bahasa": ""
+    }
+  ],
   "Content_Planner": [],
   "Asset_Library": [],
   "Campaign_Tracker": [],
-  "Performance_Dashboard": []
+  "Performance_Dashboard": [
+    {
+      "Nama UMKM": "Bagi Kopi - Cimahi",
+      "Minggu / Periode": "Mgg 1",
+      "Kanal": "Offline",
+      "Kampanye": "Penjualan Mgg 1",
+      "Jangkauan": 0,
+      "Interaksi": 100,
+      "Pesan Masuk": 100,
+      "Penjualan (Rp)": 3500000,
+      "Catatan Evaluasi": ""
+    },
+    {
+      "Nama UMKM": "Bagi Kopi - Cimahi",
+      "Minggu / Periode": "Mgg 2",
+      "Kanal": "Offline",
+      "Kampanye": "Penjualan Mgg 2",
+      "Jangkauan": 0,
+      "Interaksi": 250,
+      "Pesan Masuk": 250,
+      "Penjualan (Rp)": 8750000,
+      "Catatan Evaluasi": ""
+    }
+  ]
 }
