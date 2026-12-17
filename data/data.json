@@ -1,16 +1,6 @@
 {
   "Brand_Product": [
     {
-      "Kode Produk": "PRD-003",
-      "Nama Produk": "Croissant Butter",
-      "Kategori": "Pastry",
-      "Harga (Rp)": 15000,
-      "Target Pasar": "Pekerja muda & keluarga",
-      "Keunggulan": "Dipanggang segar setiap pagi",
-      "Pesan Kunci": "Teman ngopi paling pas",
-      "Gaya Bahasa": "Santai & akrab"
-    },
-    {
       "Kode Produk": "PRD-004",
       "Nama Produk": "Choco Berry",
       "Kategori": "Makanan",
