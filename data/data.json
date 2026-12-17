@@ -3,15 +3,6 @@
   "Content_Planner": [],
   "Asset_Library": [
     {
-      "ID Aset": "AST-001",
-      "Nama Aset": "Foto Produk Kopi Susu Utama",
-      "Jenis Aset": "Foto",
-      "Produk Terkait": "Kopi Susu Gula Aren",
-      "Link File / Drive": "https://drive.google.com/example-1",
-      "Caption / Catatan": "Background kayu minimalis",
-      "Tanggal Upload": "2026-12-10"
-    },
-    {
       "ID Aset": "AST-002",
       "Nama Aset": "Poster Promo Beli 2 Gratis Ongkir",
       "Jenis Aset": "Desain",
