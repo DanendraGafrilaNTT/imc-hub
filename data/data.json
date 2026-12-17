@@ -1,16 +1,6 @@
 {
   "Brand_Product": [
     {
-      "Kode Produk": "PRD-002",
-      "Nama Produk": "Matcha Latte",
-      "Kategori": "Minuman",
-      "Harga (Rp)": 22000,
-      "Target Pasar": "Mahasiswa & pekerja muda",
-      "Keunggulan": "Bubuk matcha murni, creamy",
-      "Pesan Kunci": "Segar & fokus sepanjang hari",
-      "Gaya Bahasa": "Santai & akrab"
-    },
-    {
       "Kode Produk": "PRD-003",
       "Nama Produk": "Croissant Butter",
       "Kategori": "Pastry",
