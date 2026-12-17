@@ -49,7 +49,7 @@ function renderPerformance() {
     tbody.innerHTML = `
       <tr>
         <td colspan="9" class="empty-state">
-          Belum ada catatan performa. Silakan klik <strong>Import Excel (.xlsx)</strong> atau <strong>+ Tambah Performa</strong>.
+          Belum ada catatan performa. Silakan klik <strong>Import ▾</strong> (JSON / Excel) atau <strong>+ Tambah Performa</strong>.
         </td>
       </tr>
     `;
@@ -249,8 +249,8 @@ function deletePerformance(index) {
   renderPerformance();
 }
 
-document.addEventListener("DOMContentLoaded", () => {
-  renderPerformance();
+document.addEventListener("DOMContentLoaded", async () => {
+  initDataToolbar(renderPerformance);
 
   document.getElementById("filter-kanal").addEventListener("change", renderPerformance);
   document.getElementById("btn-add").addEventListener("click", () => openModal(null));
@@ -258,14 +258,6 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("btn-cancel").addEventListener("click", closeModal);
   document.getElementById("perf-form").addEventListener("submit", savePerformance);
 
-  document.getElementById("input-excel").addEventListener("change", (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    importExcelFile(file, () => {
-      renderPerformance();
-      alert("File Excel berhasil dimuat ke IMC HUB!");
-    });
-  });
-
-  document.getElementById("btn-export").addEventListener("click", exportExcelFile);
+  await initDB();
+  renderPerformance();
 });

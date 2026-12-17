@@ -57,6 +57,15 @@ function renderBeranda() {
     });
   });
 
+  if (items.length === 0) {
+    activityContainer.innerHTML = `
+      <div class="empty-state">
+        Belum ada aktivitas tercatat. Silakan isi data di salah satu modul atau klik <strong>Import ▾</strong> (JSON / Excel).
+      </div>
+    `;
+    return;
+  }
+
   activityContainer.innerHTML = items
     .map(
       (item) => `
@@ -72,19 +81,8 @@ function renderBeranda() {
     .join("");
 }
 
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", async () => {
+  initDataToolbar(renderBeranda);
+  await initDB();
   renderBeranda();
-
-  document.getElementById("input-excel").addEventListener("change", (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    importExcelFile(file, () => {
-      renderBeranda();
-      alert("File Excel berhasil dimuat ke IMC HUB!");
-    });
-  });
-
-  document.getElementById("btn-export").addEventListener("click", () => {
-    exportExcelFile();
-  });
 });

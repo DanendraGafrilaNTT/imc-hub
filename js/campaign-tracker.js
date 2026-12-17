@@ -36,7 +36,7 @@ function renderCampaigns() {
     tbody.innerHTML = `
       <tr>
         <td colspan="9" class="empty-state">
-          Belum ada data kampanye. Silakan klik <strong>Import Excel (.xlsx)</strong> atau <strong>+ Tambah Kampanye</strong>.
+          Belum ada data kampanye. Silakan klik <strong>Import ▾</strong> (JSON / Excel) atau <strong>+ Tambah Kampanye</strong>.
         </td>
       </tr>
     `;
@@ -136,8 +136,8 @@ function deleteCampaign(index) {
   renderCampaigns();
 }
 
-document.addEventListener("DOMContentLoaded", () => {
-  renderCampaigns();
+document.addEventListener("DOMContentLoaded", async () => {
+  initDataToolbar(renderCampaigns);
 
   document.getElementById("search-campaign").addEventListener("input", renderCampaigns);
   document.getElementById("filter-status").addEventListener("change", renderCampaigns);
@@ -146,14 +146,6 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("btn-cancel").addEventListener("click", closeModal);
   document.getElementById("campaign-form").addEventListener("submit", saveCampaign);
 
-  document.getElementById("input-excel").addEventListener("change", (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    importExcelFile(file, () => {
-      renderCampaigns();
-      alert("File Excel berhasil dimuat ke IMC HUB!");
-    });
-  });
-
-  document.getElementById("btn-export").addEventListener("click", exportExcelFile);
+  await initDB();
+  renderCampaigns();
 });

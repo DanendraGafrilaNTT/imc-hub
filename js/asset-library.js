@@ -44,7 +44,7 @@ function renderAssets() {
     tbody.innerHTML = `
       <tr>
         <td colspan="8" class="empty-state">
-          Belum ada aset promosi. Silakan klik <strong>Import Excel (.xlsx)</strong> atau <strong>+ Tambah Aset</strong>.
+          Belum ada aset promosi. Silakan klik <strong>Import ▾</strong> (JSON / Excel) atau <strong>+ Tambah Aset</strong>.
         </td>
       </tr>
     `;
@@ -150,8 +150,8 @@ function deleteAsset(index) {
   renderAssets();
 }
 
-document.addEventListener("DOMContentLoaded", () => {
-  renderAssets();
+document.addEventListener("DOMContentLoaded", async () => {
+  initDataToolbar(renderAssets);
 
   document.getElementById("search-asset").addEventListener("input", renderAssets);
   document.getElementById("filter-jenis").addEventListener("change", renderAssets);
@@ -160,14 +160,6 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("btn-cancel").addEventListener("click", closeModal);
   document.getElementById("asset-form").addEventListener("submit", saveAsset);
 
-  document.getElementById("input-excel").addEventListener("change", (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    importExcelFile(file, () => {
-      renderAssets();
-      alert("File Excel berhasil dimuat ke IMC HUB!");
-    });
-  });
-
-  document.getElementById("btn-export").addEventListener("click", exportExcelFile);
+  await initDB();
+  renderAssets();
 });

@@ -30,9 +30,24 @@
         <p>Perencanaan konten dan jadwal promosi lintas kanal</p>
       </div>
       <div class="topbar-actions">
-        <label for="input-excel" class="btn">Import Excel (.xlsx)</label>
-        <input id="input-excel" type="file" accept=".xlsx,.xls" hidden />
-        <button id="btn-export" class="btn btn-primary">Export Excel</button>
+        <span id="db-status-badge" class="sync-badge sync-offline">Memuat data...</span>
+        <button id="btn-sync-json" class="btn" type="button" title="Muat ulang data terbaru dari data/data.json">Sync</button>
+        <div class="dropdown">
+          <button class="btn dropdown-toggle" type="button">Import ▾</button>
+          <div class="dropdown-menu">
+            <label for="input-json" class="dropdown-item">Import JSON (data.json)</label>
+            <label for="input-excel" class="dropdown-item">Import Excel (.xlsx)</label>
+          </div>
+          <input id="input-json" type="file" accept=".json,application/json" hidden />
+          <input id="input-excel" type="file" accept=".xlsx,.xls" hidden />
+        </div>
+        <div class="dropdown">
+          <button class="btn btn-primary dropdown-toggle" type="button">Export ▾</button>
+          <div class="dropdown-menu">
+            <button id="btn-export-json" class="dropdown-item" type="button">Export JSON (data.json)</button>
+            <button id="btn-export-excel" class="dropdown-item" type="button">Export Excel (.xlsx)</button>
+          </div>
+        </div>
       </div>
     </header>
 

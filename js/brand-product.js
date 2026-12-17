@@ -25,7 +25,7 @@ function renderProducts() {
     tbody.innerHTML = `
       <tr>
         <td colspan="9" class="empty-state">
-          Belum ada data produk. Silakan klik <strong>Import Excel (.xlsx)</strong> atau <strong>+ Tambah Produk</strong>.
+          Belum ada data produk. Silakan klik <strong>Import ▾</strong> (JSON / Excel) atau <strong>+ Tambah Produk</strong>.
         </td>
       </tr>
     `;
@@ -124,8 +124,8 @@ function deleteProduct(index) {
   renderProducts();
 }
 
-document.addEventListener("DOMContentLoaded", () => {
-  renderProducts();
+document.addEventListener("DOMContentLoaded", async () => {
+  initDataToolbar(renderProducts);
 
   document.getElementById("search-product").addEventListener("input", renderProducts);
   document.getElementById("btn-add").addEventListener("click", () => openModal(null));
@@ -133,14 +133,6 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("btn-cancel").addEventListener("click", closeModal);
   document.getElementById("product-form").addEventListener("submit", saveProduct);
 
-  document.getElementById("input-excel").addEventListener("change", (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    importExcelFile(file, () => {
-      renderProducts();
-      alert("File Excel berhasil dimuat ke IMC HUB!");
-    });
-  });
-
-  document.getElementById("btn-export").addEventListener("click", exportExcelFile);
+  await initDB();
+  renderProducts();
 });
