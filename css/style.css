@@ -555,6 +555,76 @@ body {
   border-color: var(--border);
 }
 
+.sync-error {
+  background: #FEE2E2;
+  color: #991B1B;
+  border-color: #FECACA;
+}
+
+.btn-gh-connected {
+  background: var(--green-bg);
+  color: var(--green);
+  border-color: #C6E7D6;
+}
+
+.btn-gh-connected:hover {
+  background: #D8EFE3;
+}
+
+.gh-helper-text {
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.gh-helper-text code,
+.checkbox-row code {
+  background: #F1F5F9;
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-size: 12px;
+  color: var(--navy);
+}
+
+.checkbox-row {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  color: var(--text) !important;
+  cursor: pointer;
+}
+
+.checkbox-row input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+}
+
+.gh-guide {
+  background: #F8FAFC;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.gh-guide summary {
+  font-weight: 600;
+  color: var(--navy);
+  cursor: pointer;
+}
+
+.gh-guide ol {
+  margin: 8px 0 0 18px;
+  line-height: 1.6;
+}
+
 /* Dropdown Menu (Import / Export) */
 .dropdown {
   position: relative;

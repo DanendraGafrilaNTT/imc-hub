@@ -1,6 +1,8 @@
 const STORAGE_KEY = "imc_hub_db_v1";
 const DIRTY_KEY = "imc_hub_dirty_v1";
 const SERVER_SNAPSHOT_KEY = "imc_hub_server_snapshot_v1";
+const GH_CONFIG_KEY = "imc_hub_github_config_v1";
+const GH_HINT_SHOWN_KEY = "imc_hub_gh_hint_shown_v1";
 
 const DB_SHEETS = [
   "Brand_Product",
@@ -18,6 +20,35 @@ const DEFAULT_DATA = {
   Performance_Dashboard: []
 };
 
+const DEFAULT_GITHUB_CONFIG = (() => {
+  let owner = "DanendraGafrilaNTT";
+  let repo = "imc-hub";
+
+  // Deteksi otomatis jika di-deploy di GitHub Pages milik akun/repo lain
+  try {
+    const host = window.location.hostname || "";
+    if (host.endsWith(".github.io")) {
+      const detectedOwner = host.replace(".github.io", "");
+      const segs = window.location.pathname.split("/").filter(Boolean);
+      if (detectedOwner) owner = detectedOwner;
+      if (segs.length > 0 && segs[0] !== "pages" && !segs[0].endsWith(".html")) {
+        repo = segs[0];
+      }
+    }
+  } catch (e) {
+    // Gunakan default
+  }
+
+  return {
+    owner,
+    repo,
+    branch: "main",
+    path: "data/data.json",
+    token: "",
+    autoSave: true
+  };
+})();
+
 const DATA_JSON_URL = (() => {
   try {
     if (document.currentScript && document.currentScript.src) {
@@ -31,7 +62,72 @@ const DATA_JSON_URL = (() => {
     : "data/data.json";
 })();
 
-let dbSyncState = "loading"; // "synced" | "dirty" | "update-available" | "offline" | "loading"
+// "synced" | "saving" | "dirty" | "update-available" | "error" | "offline" | "loading"
+let dbSyncState = "loading";
+let lastSyncError = "";
+let cachedGitHubSha = null;
+let isPushingToGitHub = false;
+let hasPendingGitHubPush = false;
+let toolbarRenderCallback = null;
+
+function utf8ToBase64(str) {
+  const bytes = new TextEncoder().encode(str);
+  let binary = "";
+  const chunkSize = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+  }
+  return btoa(binary);
+}
+
+function base64ToUtf8(b64) {
+  const binary = atob(String(b64 || "").replace(/\s/g, ""));
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return new TextDecoder("utf-8").decode(bytes);
+}
+
+function getGitHubConfig() {
+  const saved = localStorage.getItem(GH_CONFIG_KEY);
+  if (saved) {
+    try {
+      const parsed = JSON.parse(saved);
+      return {
+        ...DEFAULT_GITHUB_CONFIG,
+        ...parsed,
+        autoSave: parsed.autoSave !== false
+      };
+    } catch (e) {
+      // Abaikan jika rusak
+    }
+  }
+  return { ...DEFAULT_GITHUB_CONFIG };
+}
+
+function saveGitHubConfig(cfg) {
+  const merged = {
+    owner: String(cfg.owner || DEFAULT_GITHUB_CONFIG.owner).trim(),
+    repo: String(cfg.repo || DEFAULT_GITHUB_CONFIG.repo).trim(),
+    branch: String(cfg.branch || "main").trim(),
+    path: String(cfg.path || "data/data.json").trim().replace(/^\/+/, ""),
+    token: String(cfg.token || "").trim(),
+    autoSave: cfg.autoSave !== false
+  };
+  localStorage.setItem(GH_CONFIG_KEY, JSON.stringify(merged));
+  updateSyncStatusUI();
+  return merged;
+}
+
+function isGitHubConnected() {
+  const cfg = getGitHubConfig();
+  return Boolean(cfg.owner && cfg.repo && cfg.branch && cfg.path && cfg.token);
+}
+
+function isRunningOnGitHubPages() {
+  return (window.location.hostname || "").endsWith(".github.io");
+}
 
 function normalizeDB(raw) {
   const normalized = {};
@@ -63,7 +159,7 @@ function hasAnyRecords(db) {
 }
 
 function saveDB(db, options = {}) {
-  const { markDirty = true } = options;
+  const { markDirty = true, autoPush = true } = options;
   const normalized = normalizeDB(db);
   const serialized = JSON.stringify(normalized);
   localStorage.setItem(STORAGE_KEY, serialized);
@@ -85,9 +181,72 @@ function saveDB(db, options = {}) {
   }
 
   updateSyncStatusUI();
+
+  if (markDirty && autoPush) {
+    const cfg = getGitHubConfig();
+    if (isGitHubConnected() && cfg.autoSave) {
+      queuePushToGitHub();
+    } else if (!sessionStorage.getItem(GH_HINT_SHOWN_KEY)) {
+      sessionStorage.setItem(GH_HINT_SHOWN_KEY, "1");
+      showToast(
+        "Perubahan disimpan di browser. Klik tombol GitHub untuk mengaktifkan simpan otomatis langsung ke data/data.json.",
+        "info"
+      );
+    }
+  }
 }
 
-async function fetchServerJSON() {
+function buildGitHubContentsUrl(cfg) {
+  const encodedPath = cfg.path
+    .split("/")
+    .map((segment) => encodeURIComponent(segment))
+    .join("/");
+  return `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${encodedPath}`;
+}
+
+async function fetchFromGitHubAPI(cfg = getGitHubConfig()) {
+  try {
+    const baseUrl = buildGitHubContentsUrl(cfg);
+    const url = `${baseUrl}?ref=${encodeURIComponent(cfg.branch)}&t=${Date.now()}`;
+    const headers = {
+      Accept: "application/vnd.github+json"
+    };
+    if (cfg.token) {
+      headers.Authorization = `Bearer ${cfg.token}`;
+    }
+
+    const res = await fetch(url, {
+      headers,
+      cache: "no-store"
+    });
+
+    if (res.status === 404) {
+      return { ok: false, notFound: true, status: 404 };
+    }
+    if (!res.ok) {
+      const errBody = await res.json().catch(() => ({}));
+      throw new Error(errBody.message || `HTTP ${res.status}`);
+    }
+
+    const payload = await res.json();
+    const decoded = base64ToUtf8(payload.content || "");
+    const parsed = JSON.parse(decoded);
+    const normalized = normalizeDB(parsed);
+    cachedGitHubSha = payload.sha || null;
+
+    return {
+      ok: true,
+      source: "github-api",
+      sha: payload.sha || null,
+      data: normalized,
+      raw: JSON.stringify(normalized)
+    };
+  } catch (error) {
+    return { ok: false, error };
+  }
+}
+
+async function fetchFromStaticJSON() {
   try {
     const separator = DATA_JSON_URL.includes("?") ? "&" : "?";
     const res = await fetch(`${DATA_JSON_URL}${separator}t=${Date.now()}`, {
@@ -100,12 +259,25 @@ async function fetchServerJSON() {
     const normalized = normalizeDB(parsed);
     return {
       ok: true,
+      source: "static-json",
       data: normalized,
       raw: JSON.stringify(normalized)
     };
   } catch (error) {
     return { ok: false, error };
   }
+}
+
+async function fetchServerJSON() {
+  const cfg = getGitHubConfig();
+  // Prioritaskan GitHub API jika token aktif atau sedang berjalan di GitHub Pages
+  // supaya data terbaru langsung terbaca tanpa menunggu rebuild GitHub Pages (~60 dtk)
+  if (isGitHubConnected() || isRunningOnGitHubPages()) {
+    const apiResult = await fetchFromGitHubAPI(cfg);
+    if (apiResult.ok) return apiResult;
+  }
+
+  return fetchFromStaticJSON();
 }
 
 async function initDB() {
@@ -129,16 +301,14 @@ async function initDB() {
       localStorage.setItem(DIRTY_KEY, "true");
       dbSyncState = "dirty";
       showToast(
-        "Data lama di browser dipertahankan. Klik Export JSON (data.json) lalu simpan ke folder data/ di GitHub.",
+        "Data lama di browser dipertahankan. Hubungkan GitHub atau Export JSON untuk menyimpannya ke data/data.json.",
         "warning"
       );
     } else if (!dirty || !hasLocal || currentLocalRaw === fetched.raw) {
-      // Tidak ada perubahan lokal, atau perubahan lokal sudah ter-push ke data.json
       localStorage.setItem(SERVER_SNAPSHOT_KEY, fetched.raw);
-      saveDB(fetched.data, { markDirty: false });
+      saveDB(fetched.data, { markDirty: false, autoPush: false });
       dbSyncState = "synced";
     } else if (prevServerSnapshot && prevServerSnapshot !== fetched.raw) {
-      // Ada draft lokal sekaligus update baru di data/data.json
       dbSyncState = "update-available";
     } else {
       dbSyncState = "dirty";
@@ -155,16 +325,122 @@ async function initDB() {
   return loadDB();
 }
 
+function queuePushToGitHub() {
+  if (isPushingToGitHub) {
+    hasPendingGitHubPush = true;
+    return;
+  }
+  pushDBToGitHub();
+}
+
+async function pushDBToGitHub(options = {}) {
+  const { silentSuccess = false, retryOnConflict = true } = options;
+  const cfg = getGitHubConfig();
+
+  if (!isGitHubConnected()) {
+    showToast("Hubungkan GitHub Token terlebih dahulu melalui tombol GitHub.", "warning");
+    return false;
+  }
+
+  isPushingToGitHub = true;
+  hasPendingGitHubPush = false;
+  lastSyncError = "";
+  dbSyncState = "saving";
+  updateSyncStatusUI();
+
+  try {
+    const db = loadDB();
+    const rawCompact = JSON.stringify(db);
+    const prettyContent = JSON.stringify(db, null, 2) + "\n";
+
+    // Ambil SHA terbaru sebelum PUT agar tidak bentrok dengan commit lain
+    let sha = cachedGitHubSha;
+    const latestMeta = await fetchFromGitHubAPI(cfg);
+    if (latestMeta.ok) {
+      sha = latestMeta.sha;
+    } else if (latestMeta.notFound) {
+      sha = null;
+    }
+
+    const body = {
+      message: `Update ${cfg.path} via IMC HUB`,
+      content: utf8ToBase64(prettyContent),
+      branch: cfg.branch
+    };
+    if (sha) {
+      body.sha = sha;
+    }
+
+    const res = await fetch(buildGitHubContentsUrl(cfg), {
+      method: "PUT",
+      headers: {
+        Accept: "application/vnd.github+json",
+        Authorization: `Bearer ${cfg.token}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(body)
+    });
+
+    if (res.status === 409 && retryOnConflict) {
+      cachedGitHubSha = null;
+      isPushingToGitHub = false;
+      return pushDBToGitHub({ silentSuccess, retryOnConflict: false });
+    }
+
+    if (!res.ok) {
+      const errBody = await res.json().catch(() => ({}));
+      throw new Error(errBody.message || `HTTP ${res.status}`);
+    }
+
+    const result = await res.json();
+    cachedGitHubSha = result.content && result.content.sha ? result.content.sha : null;
+    localStorage.setItem(SERVER_SNAPSHOT_KEY, rawCompact);
+
+    // Jika tidak ada perubahan baru yang terjadi selama proses upload berlangsung
+    if (!hasPendingGitHubPush && JSON.stringify(loadDB()) === rawCompact) {
+      localStorage.setItem(DIRTY_KEY, "false");
+      dbSyncState = "synced";
+    } else {
+      dbSyncState = "dirty";
+    }
+
+    updateSyncStatusUI();
+    if (!silentSuccess) {
+      showToast("Tersimpan otomatis ke data/data.json di GitHub!", "success");
+    }
+    return true;
+  } catch (err) {
+    console.error("Gagal menyimpan ke GitHub:", err);
+    lastSyncError = err.message || "Gagal terhubung ke GitHub";
+    dbSyncState = "error";
+    localStorage.setItem(DIRTY_KEY, "true");
+    updateSyncStatusUI();
+    showToast(`Gagal simpan ke GitHub: ${lastSyncError}`, "error");
+    return false;
+  } finally {
+    isPushingToGitHub = false;
+    if (hasPendingGitHubPush) {
+      hasPendingGitHubPush = false;
+      pushDBToGitHub({ silentSuccess: true });
+    }
+  }
+}
+
 async function syncFromServerJSON(onAfterSync) {
   if (hasUnsavedLocalChanges()) {
     const proceed = confirm(
-      "Ada perubahan lokal yang belum Anda ekspor ke data/data.json.\n\nMuat ulang dari data/data.json dan timpa perubahan lokal?"
+      "Ada perubahan lokal yang belum tersimpan ke data/data.json.\n\nMuat ulang dari data/data.json dan timpa perubahan lokal?"
     );
     if (!proceed) return false;
   }
 
+  dbSyncState = "loading";
+  updateSyncStatusUI();
+
   const fetched = await fetchServerJSON();
   if (!fetched.ok) {
+    dbSyncState = hasUnsavedLocalChanges() ? "dirty" : "offline";
+    updateSyncStatusUI();
     showToast(
       "Gagal memuat data/data.json. Pastikan web dijalankan via GitHub Pages atau server lokal (bukan file://).",
       "warning"
@@ -173,7 +449,7 @@ async function syncFromServerJSON(onAfterSync) {
   }
 
   localStorage.setItem(SERVER_SNAPSHOT_KEY, fetched.raw);
-  saveDB(fetched.data, { markDirty: false });
+  saveDB(fetched.data, { markDirty: false, autoPush: false });
   dbSyncState = "synced";
   updateSyncStatusUI();
 
@@ -198,10 +474,7 @@ function exportJSONFile() {
   document.body.removeChild(link);
   URL.revokeObjectURL(url);
 
-  showToast(
-    "data.json berhasil diunduh! Ganti file data/data.json di GitHub lalu push agar seluruh tim mendapat data terbaru.",
-    "success"
-  );
+  showToast("File data.json berhasil diunduh.", "success");
 }
 
 function importJSONFile(file, onSuccess) {
@@ -223,15 +496,18 @@ function importJSONFile(file, onSuccess) {
       }
 
       const normalized = normalizeDB(parsed);
-      saveDB(normalized, { markDirty: true });
+      saveDB(normalized, { markDirty: true, autoPush: true });
 
       if (typeof onSuccess === "function") {
         onSuccess(normalized);
       }
-      showToast(
-        "File JSON berhasil dimuat! Jangan lupa Export data.json untuk memperbarui repository GitHub.",
-        "success"
-      );
+
+      if (!isGitHubConnected()) {
+        showToast(
+          "File JSON berhasil dimuat! Hubungkan GitHub atau Export data.json untuk memperbarui repository.",
+          "success"
+        );
+      }
     } catch (err) {
       console.error("Gagal mengimpor file JSON:", err);
       showToast(`Gagal mengimpor JSON: ${err.message}`, "error");
@@ -245,23 +521,45 @@ function importJSONFile(file, onSuccess) {
 
 function updateSyncStatusUI() {
   const badge = document.getElementById("db-status-badge");
+  const btnGh = document.getElementById("btn-github-config");
+
+  if (btnGh) {
+    if (isGitHubConnected()) {
+      btnGh.classList.add("btn-gh-connected");
+      btnGh.textContent = "GitHub ●";
+      btnGh.title = "Terhubung ke GitHub (auto-save ke data/data.json aktif). Klik untuk pengaturan.";
+    } else {
+      btnGh.classList.remove("btn-gh-connected");
+      btnGh.textContent = "GitHub";
+      btnGh.title = "Hubungkan GitHub agar setiap perubahan langsung tersimpan ke data/data.json.";
+    }
+  }
+
   if (!badge) return;
 
   badge.className = "sync-badge";
   if (dbSyncState === "synced") {
     badge.classList.add("sync-ok");
     badge.textContent = "Sinkron: data.json";
-    badge.title = "Data sesuai dengan file data/data.json di server.";
+    badge.title = "Data sesuai dengan file data/data.json terbaru.";
+  } else if (dbSyncState === "saving") {
+    badge.classList.add("sync-update");
+    badge.textContent = "Menyimpan ke data.json...";
+    badge.title = "Sedang mengirim perubahan ke data/data.json di GitHub...";
   } else if (dbSyncState === "dirty") {
     badge.classList.add("sync-dirty");
     badge.textContent = "Draft Lokal";
     badge.title =
-      "Ada perubahan lokal yang belum diekspor ke data/data.json. Klik Export data.json lalu commit ke GitHub.";
+      "Ada perubahan lokal yang belum tersimpan ke data/data.json. Hubungkan GitHub atau Export data.json.";
   } else if (dbSyncState === "update-available") {
     badge.classList.add("sync-update");
     badge.textContent = "Update data.json Tersedia";
     badge.title =
-      "File data/data.json di server diperbarui sementara Anda punya draft lokal. Klik Sync untuk memuat versi terbaru.";
+      "File data/data.json di GitHub diperbarui sementara Anda punya draft lokal. Klik Sync untuk memuat versi terbaru.";
+  } else if (dbSyncState === "error") {
+    badge.classList.add("sync-error");
+    badge.textContent = "Gagal Simpan GitHub";
+    badge.title = lastSyncError || "Terjadi kesalahan saat menyimpan ke GitHub. Klik tombol GitHub untuk cek token.";
   } else if (dbSyncState === "offline") {
     badge.classList.add("sync-offline");
     badge.textContent = "Mode Lokal";
@@ -295,8 +593,172 @@ function showToast(message, type = "info") {
   }, 4500);
 }
 
+function ensureGitHubModal() {
+  if (document.getElementById("github-config-modal")) return;
+
+  const wrapper = document.createElement("div");
+  wrapper.className = "modal-backdrop";
+  wrapper.id = "github-config-modal";
+  wrapper.innerHTML = `
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Pengaturan Simpan Otomatis GitHub</h2>
+        <button class="btn btn-sm" id="btn-close-gh-modal" type="button">✕</button>
+      </div>
+      <form id="github-config-form">
+        <div class="modal-body">
+          <div class="form-group full">
+            <p class="gh-helper-text">
+              Hubungkan <strong>GitHub Fine-grained Personal Access Token</strong> agar setiap tambah, edit, hapus, atau import data langsung masuk ke <code>data/data.json</code> di repository Anda. Token hanya disimpan di browser ini (<code>localStorage</code>) dan tidak masuk ke kode.
+            </p>
+          </div>
+          <div class="form-group">
+            <label for="gh-owner">Owner / Username GitHub</label>
+            <input type="text" id="gh-owner" required />
+          </div>
+          <div class="form-group">
+            <label for="gh-repo">Nama Repository</label>
+            <input type="text" id="gh-repo" required />
+          </div>
+          <div class="form-group">
+            <label for="gh-branch">Branch</label>
+            <input type="text" id="gh-branch" required />
+          </div>
+          <div class="form-group">
+            <label for="gh-path">Path File JSON</label>
+            <input type="text" id="gh-path" required />
+          </div>
+          <div class="form-group full">
+            <label for="gh-token">GitHub Personal Access Token (PAT)</label>
+            <input type="password" id="gh-token" placeholder="github_pat_... atau ghp_..." autocomplete="off" required />
+          </div>
+          <div class="form-group full">
+            <label class="checkbox-row">
+              <input type="checkbox" id="gh-autosave" checked />
+              <span>Simpan otomatis ke <code>data/data.json</code> setiap ada perubahan data</span>
+            </label>
+          </div>
+          <div class="form-group full">
+            <details class="gh-guide">
+              <summary>Cara membuat GitHub Token (1 menit)</summary>
+              <ol>
+                <li>Buka <strong>GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens</strong>.</li>
+                <li>Klik <strong>Generate new token</strong>, pilih <strong>Only select repositories</strong> → pilih repo <strong>imc-hub</strong>.</li>
+                <li>Pada <strong>Repository permissions</strong>, ubah <strong>Contents</strong> menjadi <strong>Read and write</strong>.</li>
+                <li>Klik <strong>Generate token</strong>, lalu salin dan tempel token di kolom atas.</li>
+              </ol>
+            </details>
+          </div>
+        </div>
+        <div class="modal-footer" style="justify-content: space-between; flex-wrap: wrap;">
+          <div style="display:flex; gap:8px;">
+            <button type="button" class="btn btn-danger" id="btn-gh-disconnect" style="display:none;">Putuskan</button>
+            <button type="button" class="btn" id="btn-gh-push-now" style="display:none;">Simpan ke data.json Sekarang</button>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button type="button" class="btn" id="btn-gh-cancel">Batal</button>
+            <button type="submit" class="btn btn-primary" id="btn-gh-save">Hubungkan &amp; Uji</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  `;
+
+  document.body.appendChild(wrapper);
+
+  const closeModal = () => wrapper.classList.remove("open");
+  document.getElementById("btn-close-gh-modal").addEventListener("click", closeModal);
+  document.getElementById("btn-gh-cancel").addEventListener("click", closeModal);
+  wrapper.addEventListener("click", (e) => {
+    if (e.target === wrapper) closeModal();
+  });
+
+  document.getElementById("btn-gh-disconnect").addEventListener("click", () => {
+    const cfg = getGitHubConfig();
+    saveGitHubConfig({ ...cfg, token: "" });
+    cachedGitHubSha = null;
+    showToast("Koneksi GitHub diputuskan dari browser ini.", "info");
+    closeModal();
+  });
+
+  document.getElementById("btn-gh-push-now").addEventListener("click", async () => {
+    await pushDBToGitHub();
+    closeModal();
+  });
+
+  document.getElementById("github-config-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const saveBtn = document.getElementById("btn-gh-save");
+    const prevText = saveBtn.textContent;
+    saveBtn.disabled = true;
+    saveBtn.textContent = "Menguji koneksi...";
+
+    const candidate = {
+      owner: document.getElementById("gh-owner").value.trim(),
+      repo: document.getElementById("gh-repo").value.trim(),
+      branch: document.getElementById("gh-branch").value.trim() || "main",
+      path: document.getElementById("gh-path").value.trim() || "data/data.json",
+      token: document.getElementById("gh-token").value.trim(),
+      autoSave: document.getElementById("gh-autosave").checked
+    };
+
+    try {
+      const testRes = await fetchFromGitHubAPI(candidate);
+      if (!testRes.ok && !testRes.notFound) {
+        throw new Error(
+          (testRes.error && testRes.error.message) ||
+            "Token tidak valid atau tidak memiliki akses ke repository."
+        );
+      }
+
+      saveGitHubConfig(candidate);
+      showToast("Berhasil terhubung ke GitHub! Simpan otomatis ke data/data.json aktif.", "success");
+      closeModal();
+
+      if (hasUnsavedLocalChanges()) {
+        const pushNow = confirm(
+          "Koneksi GitHub berhasil!\n\nAnda memiliki Draft Lokal di browser. Kirim perubahan lokal sekarang ke data/data.json di GitHub?"
+        );
+        if (pushNow) {
+          await pushDBToGitHub();
+        }
+      } else if (testRes.ok) {
+        localStorage.setItem(SERVER_SNAPSHOT_KEY, testRes.raw);
+        saveDB(testRes.data, { markDirty: false, autoPush: false });
+        if (typeof toolbarRenderCallback === "function") {
+          toolbarRenderCallback();
+        }
+      }
+    } catch (err) {
+      showToast(`Gagal terhubung ke GitHub: ${err.message}`, "error");
+    } finally {
+      saveBtn.disabled = false;
+      saveBtn.textContent = prevText;
+    }
+  });
+}
+
+function openGitHubConfigModal() {
+  ensureGitHubModal();
+  const cfg = getGitHubConfig();
+
+  document.getElementById("gh-owner").value = cfg.owner;
+  document.getElementById("gh-repo").value = cfg.repo;
+  document.getElementById("gh-branch").value = cfg.branch;
+  document.getElementById("gh-path").value = cfg.path;
+  document.getElementById("gh-token").value = cfg.token;
+  document.getElementById("gh-autosave").checked = cfg.autoSave !== false;
+
+  const connected = isGitHubConnected();
+  document.getElementById("btn-gh-disconnect").style.display = connected ? "inline-block" : "none";
+  document.getElementById("btn-gh-push-now").style.display =
+    connected && hasUnsavedLocalChanges() ? "inline-block" : "none";
+
+  document.getElementById("github-config-modal").classList.add("open");
+}
+
 function initDataToolbar(onDataUpdated) {
-  const renderCallback = () => {
+  toolbarRenderCallback = () => {
     if (typeof onDataUpdated === "function") {
       onDataUpdated();
     }
@@ -326,10 +788,16 @@ function initDataToolbar(onDataUpdated) {
     dropdowns.forEach((dd) => dd.classList.remove("open"));
   });
 
+  // Pengaturan GitHub (auto-save)
+  const btnGh = document.getElementById("btn-github-config");
+  if (btnGh) {
+    btnGh.addEventListener("click", openGitHubConfigModal);
+  }
+
   // Sync dari data/data.json
   const btnSync = document.getElementById("btn-sync-json");
   if (btnSync) {
-    btnSync.addEventListener("click", () => syncFromServerJSON(renderCallback));
+    btnSync.addEventListener("click", () => syncFromServerJSON(toolbarRenderCallback));
   }
 
   // Import JSON
@@ -340,7 +808,7 @@ function initDataToolbar(onDataUpdated) {
       e.target.value = "";
       dropdowns.forEach((dd) => dd.classList.remove("open"));
       if (!file) return;
-      importJSONFile(file, renderCallback);
+      importJSONFile(file, toolbarRenderCallback);
     });
   }
 
@@ -354,11 +822,13 @@ function initDataToolbar(onDataUpdated) {
       if (!file) return;
       if (typeof importExcelFile === "function") {
         importExcelFile(file, () => {
-          renderCallback();
-          showToast(
-            "File Excel berhasil dimuat! Jangan lupa Export data.json untuk memperbarui repository GitHub.",
-            "success"
-          );
+          toolbarRenderCallback();
+          if (!isGitHubConnected()) {
+            showToast(
+              "File Excel berhasil dimuat! Hubungkan GitHub atau Export data.json untuk memperbarui repository.",
+              "success"
+            );
+          }
         });
       }
     });
