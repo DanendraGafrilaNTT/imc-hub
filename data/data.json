@@ -1,17 +1,6 @@
 {
   "Brand_Product": [],
-  "Content_Planner": [
-    {
-      "ID Konten": "CNT-004",
-      "Tanggal": "2026-12-20",
-      "Kanal": "Instagram",
-      "Format": "Carousel",
-      "Tema / Judul Konten": "5 alasan pilih gula aren asli",
-      "Produk Terkait": "Kopi Susu Gula Aren",
-      "Status": "Terbit",
-      "PIC": "Sari"
-    }
-  ],
+  "Content_Planner": [],
   "Asset_Library": [
     {
       "ID Aset": "AST-001",
