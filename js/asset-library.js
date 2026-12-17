@@ -1,4 +1,5 @@
 let editIndex = null;
+const assetPaginator = createTablePaginator("asset_library", 10);
 
 function getAssetBadgeClass(jenis) {
   const j = String(jenis || "").toLowerCase();
@@ -9,14 +10,8 @@ function getAssetBadgeClass(jenis) {
   return "badge-blue";
 }
 
-function populateProdukDatalist() {
-  const db = loadDB();
-  const dl = document.getElementById("produk-options");
-  if (!dl) return;
-  const produkList = (db.Brand_Product || [])
-    .map((p) => p["Nama Produk"])
-    .filter(Boolean);
-  dl.innerHTML = produkList.map((nama) => `<option value="${nama}"></option>`).join("");
+function populateProdukSelect(selectedValue = "") {
+  populateProductLookupSelect("f-produk", selectedValue);
 }
 
 function renderAssets() {
@@ -48,10 +43,14 @@ function renderAssets() {
         </td>
       </tr>
     `;
+    const emptyMeta = assetPaginator.slice([]);
+    assetPaginator.renderControls("asset-pagination", emptyMeta, renderAssets);
     return;
   }
 
-  tbody.innerHTML = filtered
+  const pageMeta = assetPaginator.slice(filtered);
+
+  tbody.innerHTML = pageMeta.pageItems
     .map(({ item, index }) => {
       const rawLink = String(item["Link File / Drive"] || "").trim();
       const safeLink =
@@ -76,11 +75,12 @@ function renderAssets() {
       `;
     })
     .join("");
+
+  assetPaginator.renderControls("asset-pagination", pageMeta, renderAssets);
 }
 
 function openModal(index = null) {
   editIndex = index;
-  populateProdukDatalist();
 
   const modal = document.getElementById("asset-modal");
   const title = document.getElementById("modal-title");
@@ -89,6 +89,7 @@ function openModal(index = null) {
   if (index === null) {
     title.textContent = "Tambah Aset Promosi";
     form.reset();
+    populateProdukSelect("");
     const db = loadDB();
     const nextNum = String((db.Asset_Library || []).length + 1).padStart(3, "0");
     document.getElementById("f-id").value = `AST-${nextNum}`;
@@ -97,10 +98,10 @@ function openModal(index = null) {
   } else {
     title.textContent = "Edit Aset Promosi";
     const item = loadDB().Asset_Library[index];
+    populateProdukSelect(item["Produk Terkait"] || "");
     document.getElementById("f-id").value = item["ID Aset"] || "";
     document.getElementById("f-nama").value = item["Nama Aset"] || "";
     document.getElementById("f-jenis").value = item["Jenis Aset"] || "Foto";
-    document.getElementById("f-produk").value = item["Produk Terkait"] || "";
     document.getElementById("f-link").value = item["Link File / Drive"] || "";
     document.getElementById("f-caption").value = item["Caption / Catatan"] || "";
     document.getElementById("f-tanggal").value = item["Tanggal Upload"] || "";
@@ -153,8 +154,14 @@ function deleteAsset(index) {
 document.addEventListener("DOMContentLoaded", async () => {
   initDataToolbar(renderAssets);
 
-  document.getElementById("search-asset").addEventListener("input", renderAssets);
-  document.getElementById("filter-jenis").addEventListener("change", renderAssets);
+  document.getElementById("search-asset").addEventListener("input", () => {
+    assetPaginator.resetPage();
+    renderAssets();
+  });
+  document.getElementById("filter-jenis").addEventListener("change", () => {
+    assetPaginator.resetPage();
+    renderAssets();
+  });
   document.getElementById("btn-add").addEventListener("click", () => openModal(null));
   document.getElementById("btn-close-modal").addEventListener("click", closeModal);
   document.getElementById("btn-cancel").addEventListener("click", closeModal);

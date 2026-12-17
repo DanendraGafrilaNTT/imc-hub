@@ -90,6 +90,7 @@
           <tbody id="asset-tbody"></tbody>
         </table>
       </div>
+      <div class="pagination-bar" id="asset-pagination"></div>
     </div>
   </main>
 
@@ -122,8 +123,9 @@
           </div>
           <div class="form-group">
             <label for="f-produk">Produk Terkait</label>
-            <input type="text" id="f-produk" list="produk-options" placeholder="Pilih atau ketik produk" />
-            <datalist id="produk-options"></datalist>
+            <select id="f-produk">
+              <option value="">-- Pilih Produk Terkait (Opsional) --</option>
+            </select>
           </div>
           <div class="form-group">
             <label for="f-tanggal">Tanggal Upload</label>

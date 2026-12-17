@@ -1,4 +1,5 @@
 let editIndex = null;
+const contentPaginator = createTablePaginator("content_planner", 10);
 
 function getStatusBadgeClass(status) {
   const s = String(status || "").toLowerCase();
@@ -8,14 +9,8 @@ function getStatusBadgeClass(status) {
   return "badge-purple";
 }
 
-function populateProdukDatalist() {
-  const db = loadDB();
-  const dl = document.getElementById("produk-options");
-  if (!dl) return;
-  const produkList = (db.Brand_Product || [])
-    .map((p) => p["Nama Produk"])
-    .filter(Boolean);
-  dl.innerHTML = produkList.map((nama) => `<option value="${nama}"></option>`).join("");
+function populateProdukSelect(selectedValue = "") {
+  populateProductLookupSelect("f-produk", selectedValue);
 }
 
 function renderContentPlanner() {
@@ -48,10 +43,14 @@ function renderContentPlanner() {
         </td>
       </tr>
     `;
+    const emptyMeta = contentPaginator.slice([]);
+    contentPaginator.renderControls("content-pagination", emptyMeta, renderContentPlanner);
     return;
   }
 
-  tbody.innerHTML = filtered
+  const pageMeta = contentPaginator.slice(filtered);
+
+  tbody.innerHTML = pageMeta.pageItems
     .map(
       ({ item, index }) => `
       <tr>
@@ -71,11 +70,12 @@ function renderContentPlanner() {
     `
     )
     .join("");
+
+  contentPaginator.renderControls("content-pagination", pageMeta, renderContentPlanner);
 }
 
 function openModal(index = null) {
   editIndex = index;
-  populateProdukDatalist();
 
   const modal = document.getElementById("content-modal");
   const title = document.getElementById("modal-title");
@@ -84,6 +84,7 @@ function openModal(index = null) {
   if (index === null) {
     title.textContent = "Tambah Rencana Konten";
     form.reset();
+    populateProdukSelect("");
     const db = loadDB();
     const nextNum = String((db.Content_Planner || []).length + 1).padStart(3, "0");
     document.getElementById("f-id").value = `CNT-${nextNum}`;
@@ -91,12 +92,12 @@ function openModal(index = null) {
   } else {
     title.textContent = "Edit Rencana Konten";
     const item = loadDB().Content_Planner[index];
+    populateProdukSelect(item["Produk Terkait"] || "");
     document.getElementById("f-id").value = item["ID Konten"] || "";
     document.getElementById("f-tanggal").value = item["Tanggal"] || "";
     document.getElementById("f-kanal").value = item["Kanal"] || "Instagram";
     document.getElementById("f-format").value = item["Format"] || "";
     document.getElementById("f-tema").value = item["Tema / Judul Konten"] || "";
-    document.getElementById("f-produk").value = item["Produk Terkait"] || "";
     document.getElementById("f-status").value = item["Status"] || "Ide";
     document.getElementById("f-pic").value = item["PIC"] || "";
   }
@@ -149,8 +150,14 @@ function deleteContent(index) {
 document.addEventListener("DOMContentLoaded", async () => {
   initDataToolbar(renderContentPlanner);
 
-  document.getElementById("search-content").addEventListener("input", renderContentPlanner);
-  document.getElementById("filter-status").addEventListener("change", renderContentPlanner);
+  document.getElementById("search-content").addEventListener("input", () => {
+    contentPaginator.resetPage();
+    renderContentPlanner();
+  });
+  document.getElementById("filter-status").addEventListener("change", () => {
+    contentPaginator.resetPage();
+    renderContentPlanner();
+  });
   document.getElementById("btn-add").addEventListener("click", () => openModal(null));
   document.getElementById("btn-close-modal").addEventListener("click", closeModal);
   document.getElementById("btn-cancel").addEventListener("click", closeModal);

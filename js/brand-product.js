@@ -1,4 +1,5 @@
 let editIndex = null;
+const productPaginator = createTablePaginator("brand_product", 10);
 
 function formatRupiah(num) {
   return "Rp " + (Number(num) || 0).toLocaleString("id-ID");
@@ -78,10 +79,14 @@ function renderProducts() {
         </td>
       </tr>
     `;
+    const emptyMeta = productPaginator.slice([]);
+    productPaginator.renderControls("product-pagination", emptyMeta, renderProducts);
     return;
   }
 
-  tbody.innerHTML = filtered
+  const pageMeta = productPaginator.slice(filtered);
+
+  tbody.innerHTML = pageMeta.pageItems
     .map(
       ({ item, index }) => `
       <tr>
@@ -102,6 +107,8 @@ function renderProducts() {
     `
     )
     .join("");
+
+  productPaginator.renderControls("product-pagination", pageMeta, renderProducts);
 }
 
 function openModal(index = null) {
@@ -185,8 +192,14 @@ function deleteProduct(index) {
 document.addEventListener("DOMContentLoaded", async () => {
   initDataToolbar(renderProducts);
 
-  document.getElementById("search-product").addEventListener("input", renderProducts);
-  document.getElementById("filter-umkm").addEventListener("change", renderProducts);
+  document.getElementById("search-product").addEventListener("input", () => {
+    productPaginator.resetPage();
+    renderProducts();
+  });
+  document.getElementById("filter-umkm").addEventListener("change", () => {
+    productPaginator.resetPage();
+    renderProducts();
+  });
   document.getElementById("btn-add").addEventListener("click", () => openModal(null));
   document.getElementById("btn-close-modal").addEventListener("click", closeModal);
   document.getElementById("btn-cancel").addEventListener("click", closeModal);

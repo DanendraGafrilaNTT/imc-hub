@@ -856,3 +856,252 @@ function initDataToolbar(onDataUpdated) {
 
   updateSyncStatusUI();
 }
+
+/* Shared Pagination Helper (Product, Content, Asset, Campaign) */
+function createTablePaginator(key, defaultSize = 10) {
+  const sizeStorageKey = `imc_hub_pagesize_${key}`;
+  const savedSize = localStorage.getItem(sizeStorageKey);
+  let pageSize = savedSize === "all" ? "all" : Number(savedSize) || defaultSize;
+  let currentPage = 1;
+
+  function setPage(page) {
+    currentPage = Math.max(1, Number(page) || 1);
+  }
+
+  function resetPage() {
+    currentPage = 1;
+  }
+
+  function setPageSize(newSize) {
+    pageSize = newSize === "all" ? "all" : Math.max(1, Number(newSize) || defaultSize);
+    localStorage.setItem(sizeStorageKey, String(pageSize));
+    currentPage = 1;
+  }
+
+  function slice(items) {
+    const total = items.length;
+    if (total === 0) {
+      currentPage = 1;
+      return { pageItems: [], total: 0, start: 0, end: 0, currentPage: 1, totalPages: 1, pageSize };
+    }
+
+    if (pageSize === "all") {
+      currentPage = 1;
+      return { pageItems: items, total, start: 1, end: total, currentPage: 1, totalPages: 1, pageSize };
+    }
+
+    const totalPages = Math.max(1, Math.ceil(total / pageSize));
+    if (currentPage > totalPages) currentPage = totalPages;
+    const startIdx = (currentPage - 1) * pageSize;
+    const endIdx = Math.min(startIdx + pageSize, total);
+
+    return {
+      pageItems: items.slice(startIdx, endIdx),
+      total,
+      start: startIdx + 1,
+      end: endIdx,
+      currentPage,
+      totalPages,
+      pageSize
+    };
+  }
+
+  function renderControls(containerId, meta, onChange) {
+    const container = document.getElementById(containerId);
+    if (!container) return;
+
+    const sizeOptions = [
+      { value: "5", label: "5" },
+      { value: "10", label: "10" },
+      { value: "25", label: "25" },
+      { value: "50", label: "50" },
+      { value: "all", label: "Semua" }
+    ];
+
+    const infoText =
+      meta.total === 0
+        ? "Menampilkan 0 data"
+        : `Menampilkan ${meta.start}–${meta.end} dari ${meta.total} data`;
+
+    // Bangun nomor halaman ringkas dengan elipsis jika halaman banyak
+    const pageButtons = [];
+    if (meta.totalPages > 1) {
+      const pages = new Set([1, meta.totalPages]);
+      for (let p = meta.currentPage - 1; p <= meta.currentPage + 1; p++) {
+        if (p >= 1 && p <= meta.totalPages) pages.add(p);
+      }
+      const sortedPages = Array.from(pages).sort((a, b) => a - b);
+
+      let prevPage = 0;
+      sortedPages.forEach((p) => {
+        if (prevPage && p - prevPage > 1) {
+          pageButtons.push(`<span class="page-ellipsis">…</span>`);
+        }
+        pageButtons.push(
+          `<button type="button" class="btn btn-sm page-btn ${p === meta.currentPage ? "active" : ""}" data-page="${p}">${p}</button>`
+        );
+        prevPage = p;
+      });
+    }
+
+    container.innerHTML = `
+      <div class="pagination-info">
+        <span>${infoText}</span>
+        <label class="page-size-wrap">
+          <span>Tampilkan</span>
+          <select class="page-size-select" aria-label="Jumlah data per halaman">
+            ${sizeOptions
+              .map(
+                (opt) =>
+                  `<option value="${opt.value}" ${String(meta.pageSize) === opt.value ? "selected" : ""}>${opt.label}</option>`
+              )
+              .join("")}
+          </select>
+          <span>/ halaman</span>
+        </label>
+      </div>
+      <div class="pagination-nav">
+        <button type="button" class="btn btn-sm page-prev" ${meta.currentPage <= 1 ? "disabled" : ""}>‹ Prev</button>
+        ${pageButtons.join("")}
+        <button type="button" class="btn btn-sm page-next" ${meta.currentPage >= meta.totalPages ? "disabled" : ""}>Next ›</button>
+      </div>
+    `;
+
+    const sizeSel = container.querySelector(".page-size-select");
+    if (sizeSel) {
+      sizeSel.addEventListener("change", (e) => {
+        setPageSize(e.target.value);
+        if (typeof onChange === "function") onChange();
+      });
+    }
+
+    const prevBtn = container.querySelector(".page-prev");
+    if (prevBtn) {
+      prevBtn.addEventListener("click", () => {
+        if (meta.currentPage > 1) {
+          setPage(meta.currentPage - 1);
+          if (typeof onChange === "function") onChange();
+        }
+      });
+    }
+
+    const nextBtn = container.querySelector(".page-next");
+    if (nextBtn) {
+      nextBtn.addEventListener("click", () => {
+        if (meta.currentPage < meta.totalPages) {
+          setPage(meta.currentPage + 1);
+          if (typeof onChange === "function") onChange();
+        }
+      });
+    }
+
+    container.querySelectorAll(".page-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        setPage(Number(btn.dataset.page));
+        if (typeof onChange === "function") onChange();
+      });
+    });
+  }
+
+  return { slice, renderControls, setPage, resetPage, setPageSize };
+}
+
+/* Shared Product & Campaign Lookup Dropdown Helpers */
+function escapeLookupHtml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function populateProductLookupSelect(selectId, selectedValue = "") {
+  const select = document.getElementById(selectId);
+  if (!select) return;
+
+  const db = loadDB();
+  const products = db.Brand_Product || [];
+  const seen = new Set();
+  const options = [];
+
+  products.forEach((p) => {
+    const nama = String(p["Nama Produk"] || "").trim();
+    if (!nama || seen.has(nama)) return;
+    seen.add(nama);
+    const umkm = String(p["Nama UMKM"] || "").trim();
+    const kode = String(p["Kode Produk"] || "").trim();
+    const labelParts = [nama];
+    if (umkm) labelParts.push(`(${umkm})`);
+    else if (kode) labelParts.push(`(${kode})`);
+    options.push({ value: nama, label: labelParts.join(" ") });
+  });
+
+  options.sort((a, b) => a.label.localeCompare(b.label, "id"));
+
+  const trimmedSelected = String(selectedValue || "").trim();
+  if (trimmedSelected && !seen.has(trimmedSelected)) {
+    options.push({
+      value: trimmedSelected,
+      label: `${trimmedSelected} (data lama)`
+    });
+  }
+
+  const placeholder =
+    products.length === 0
+      ? "-- Belum ada produk di Brand & Produk --"
+      : "-- Pilih Produk Terkait (Opsional) --";
+
+  select.innerHTML =
+    `<option value="">${placeholder}</option>` +
+    options
+      .map((o) => `<option value="${escapeLookupHtml(o.value)}">${escapeLookupHtml(o.label)}</option>`)
+      .join("");
+
+  select.value = trimmedSelected;
+}
+
+function populateCampaignLookupSelect(selectId, selectedValue = "") {
+  const select = document.getElementById(selectId);
+  if (!select) return;
+
+  const db = loadDB();
+  const campaigns = db.Campaign_Tracker || [];
+  const seen = new Set();
+  const options = [];
+
+  campaigns.forEach((c) => {
+    const nama = String(c["Nama Kampanye"] || "").trim();
+    if (!nama || seen.has(nama)) return;
+    seen.add(nama);
+    const status = String(c["Status"] || "").trim();
+    const id = String(c["ID Kampanye"] || "").trim();
+    const meta = [id, status].filter(Boolean).join(" • ");
+    options.push({
+      value: nama,
+      label: meta ? `${nama} (${meta})` : nama
+    });
+  });
+
+  options.sort((a, b) => a.label.localeCompare(b.label, "id"));
+
+  const trimmedSelected = String(selectedValue || "").trim();
+  if (trimmedSelected && !seen.has(trimmedSelected)) {
+    options.push({
+      value: trimmedSelected,
+      label: `${trimmedSelected} (data lama)`
+    });
+  }
+
+  const placeholder =
+    campaigns.length === 0
+      ? "-- Belum ada kampanye di Campaign Tracker --"
+      : "-- Pilih Kampanye (Opsional) --";
+
+  select.innerHTML =
+    `<option value="">${placeholder}</option>` +
+    options
+      .map((o) => `<option value="${escapeLookupHtml(o.value)}">${escapeLookupHtml(o.label)}</option>`)
+      .join("");
+
+  select.value = trimmedSelected;
+}

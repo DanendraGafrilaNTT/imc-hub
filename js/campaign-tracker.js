@@ -1,4 +1,5 @@
 let editIndex = null;
+const campaignPaginator = createTablePaginator("campaign_tracker", 10);
 
 function formatRupiah(num) {
   return "Rp " + (Number(num) || 0).toLocaleString("id-ID");
@@ -40,10 +41,14 @@ function renderCampaigns() {
         </td>
       </tr>
     `;
+    const emptyMeta = campaignPaginator.slice([]);
+    campaignPaginator.renderControls("campaign-pagination", emptyMeta, renderCampaigns);
     return;
   }
 
-  tbody.innerHTML = filtered
+  const pageMeta = campaignPaginator.slice(filtered);
+
+  tbody.innerHTML = pageMeta.pageItems
     .map(
       ({ item, index }) => `
       <tr>
@@ -63,6 +68,8 @@ function renderCampaigns() {
     `
     )
     .join("");
+
+  campaignPaginator.renderControls("campaign-pagination", pageMeta, renderCampaigns);
 }
 
 function openModal(index = null) {
@@ -139,8 +146,14 @@ function deleteCampaign(index) {
 document.addEventListener("DOMContentLoaded", async () => {
   initDataToolbar(renderCampaigns);
 
-  document.getElementById("search-campaign").addEventListener("input", renderCampaigns);
-  document.getElementById("filter-status").addEventListener("change", renderCampaigns);
+  document.getElementById("search-campaign").addEventListener("input", () => {
+    campaignPaginator.resetPage();
+    renderCampaigns();
+  });
+  document.getElementById("filter-status").addEventListener("change", () => {
+    campaignPaginator.resetPage();
+    renderCampaigns();
+  });
   document.getElementById("btn-add").addEventListener("click", () => openModal(null));
   document.getElementById("btn-close-modal").addEventListener("click", closeModal);
   document.getElementById("btn-cancel").addEventListener("click", closeModal);

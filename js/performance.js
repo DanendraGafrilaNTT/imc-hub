@@ -128,16 +128,8 @@ function populateUmkmModalSelect(db, selectedValue = "") {
   if (saveBtn) saveBtn.disabled = isEmpty;
 }
 
-function populateKampanyeDatalist() {
-  const db = loadDB();
-  const dl = document.getElementById("kampanye-options");
-  if (!dl) return;
-  const list = (db.Campaign_Tracker || [])
-    .map((c) => c["Nama Kampanye"])
-    .filter(Boolean);
-  dl.innerHTML = list
-    .map((nama) => `<option value="${escapeHtml(nama)}"></option>`)
-    .join("");
+function populateKampanyeSelect(selectedValue = "") {
+  populateCampaignLookupSelect("f-kampanye", selectedValue);
 }
 
 function computePeriodGrowth(rows, field) {
@@ -900,7 +892,6 @@ function renderRoasChart(db, rows, umkmFilter) {
 function openModal(index = null) {
   editIndex = index;
   const db = loadDB();
-  populateKampanyeDatalist();
 
   const modal = document.getElementById("perf-modal");
   const title = document.getElementById("modal-title");
@@ -911,6 +902,7 @@ function openModal(index = null) {
     form.reset();
     const selectedFilterUmkm = document.getElementById("filter-umkm").value;
     populateUmkmModalSelect(db, selectedFilterUmkm);
+    populateKampanyeSelect("");
 
     const nextIdx = (db.Performance_Dashboard || []).length + 1;
     document.getElementById("f-periode").value = `Mgg ${nextIdx}`;
@@ -923,10 +915,10 @@ function openModal(index = null) {
     title.textContent = "Edit Catatan Performa";
     const item = db.Performance_Dashboard[index];
     populateUmkmModalSelect(db, String(item["Nama UMKM"] || "").trim());
+    populateKampanyeSelect(String(item["Kampanye"] || "").trim());
 
     document.getElementById("f-periode").value = item["Minggu / Periode"] || "";
     document.getElementById("f-kanal").value = item["Kanal"] || "Instagram";
-    document.getElementById("f-kampanye").value = item["Kampanye"] || "";
     document.getElementById("f-jangkauan").value = item["Jangkauan"] || 0;
     document.getElementById("f-interaksi").value = item["Interaksi"] || 0;
     document.getElementById("f-pesan").value = item["Pesan Masuk"] || 0;
