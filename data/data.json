@@ -1,25 +1,5 @@
 {
   "Brand_Product": [
-    {
-      "Kode Produk": "PRD-001",
-      "Nama Produk": "Choco Berry",
-      "Kategori": "Makanan",
-      "Harga (Rp)": 15000,
-      "Target Pasar": "Mahasiswa",
-      "Keunggulan": "",
-      "Pesan Kunci": "",
-      "Gaya Bahasa": ""
-    },
-    {
-      "Kode Produk": "PRD-002",
-      "Nama Produk": "Chocomint",
-      "Kategori": "Minuman",
-      "Harga (Rp)": 35000,
-      "Target Pasar": "Mahasiswa",
-      "Keunggulan": "Enak",
-      "Pesan Kunci": "",
-      "Gaya Bahasa": ""
-    }
   ],
   "Content_Planner": [],
   "Asset_Library": [],
