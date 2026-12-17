@@ -1,16 +1,5 @@
 {
-  "Brand_Product": [
-    {
-      "Kode Produk": "PRD-004",
-      "Nama Produk": "Choco Berry",
-      "Kategori": "Makanan",
-      "Harga (Rp)": 15000,
-      "Target Pasar": "Remaja",
-      "Keunggulan": "Enak",
-      "Pesan Kunci": "Enak",
-      "Gaya Bahasa": "Santai & Akrab"
-    }
-  ],
+  "Brand_Product": [],
   "Content_Planner": [
     {
       "ID Konten": "CNT-001",
