@@ -12,7 +12,18 @@
       "Gaya Bahasa": ""
     }
   ],
-  "Content_Planner": [],
+  "Content_Planner": [
+    {
+      "ID Konten": "CNT-001",
+      "Tanggal": "2026-12-17",
+      "Kanal": "Offline",
+      "Format": "Website",
+      "Tema / Judul Konten": "WebApp IMC HUB",
+      "Produk Terkait": "",
+      "Status": "Terbit",
+      "PIC": "Cheryl"
+    }
+  ],
   "Asset_Library": [],
   "Campaign_Tracker": [],
   "Performance_Dashboard": [
