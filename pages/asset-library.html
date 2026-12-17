@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IMC HUB — Marketing Asset Library</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+  <!-- Sidebar Navigasi -->
+  <aside class="sidebar">
+    <div class="brand">IMC HUB</div>
+    <div class="brand-sub">Marketing Management Dashboard</div>
+    <ul class="nav-list">
+      <li><a class="nav-link" href="../index.html">Beranda</a></li>
+      <li><a class="nav-link" href="brand-product.html">Brand &amp; Produk</a></li>
+      <li><a class="nav-link" href="content-planner.html">Content Planner</a></li>
+      <li><a class="nav-link active" href="asset-library.html">Asset Library</a></li>
+      <li><a class="nav-link" href="campaign-tracker.html">Campaign Tracker</a></li>
+      <li><a class="nav-link" href="performance.html">Performa</a></li>
+    </ul>
+  </aside>
+
+  <!-- Konten Utama -->
+  <main class="main">
+    <header class="topbar">
+      <div>
+        <h1>Marketing Asset Library</h1>
+        <p>Penyimpanan dan pengelompokan materi promosi yang tertaut ke Drive</p>
+      </div>
+      <div class="topbar-actions">
+        <label for="input-excel" class="btn">Import Excel (.xlsx)</label>
+        <input id="input-excel" type="file" accept=".xlsx,.xls" hidden />
+        <button id="btn-export" class="btn btn-primary">Export Excel</button>
+      </div>
+    </header>
+
+    <div class="container">
+      <div class="toolbar">
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <input
+            type="text"
+            id="search-asset"
+            class="search-input"
+            placeholder="Cari ID, nama aset, produk, atau catatan..."
+          />
+          <select id="filter-jenis" class="search-input" style="min-width:160px;">
+            <option value="">Semua Jenis</option>
+            <option value="Foto">Foto</option>
+            <option value="Desain">Desain</option>
+            <option value="Video">Video</option>
+            <option value="Caption">Caption</option>
+            <option value="Template">Template</option>
+          </select>
+        </div>
+        <button id="btn-add" class="btn btn-primary">+ Tambah Aset</button>
+      </div>
+
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Nama Aset</th>
+              <th>Jenis</th>
+              <th>Produk Terkait</th>
+              <th>Link File / Drive</th>
+              <th>Caption / Catatan</th>
+              <th>Tanggal Upload</th>
+              <th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="asset-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <!-- Modal Tambah / Edit Aset -->
+  <div class="modal-backdrop" id="asset-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modal-title">Tambah Aset Promosi</h2>
+        <button class="btn btn-sm" id="btn-close-modal" type="button">✕</button>
+      </div>
+      <form id="asset-form">
+        <div class="modal-body">
+          <div class="form-group">
+            <label for="f-id">ID Aset</label>
+            <input type="text" id="f-id" required />
+          </div>
+          <div class="form-group">
+            <label for="f-jenis">Jenis Aset</label>
+            <select id="f-jenis" required>
+              <option value="Foto">Foto</option>
+              <option value="Desain">Desain</option>
+              <option value="Video">Video</option>
+              <option value="Caption">Caption</option>
+              <option value="Template">Template</option>
+            </select>
+          </div>
+          <div class="form-group full">
+            <label for="f-nama">Nama Aset</label>
+            <input type="text" id="f-nama" required />
+          </div>
+          <div class="form-group">
+            <label for="f-produk">Produk Terkait</label>
+            <input type="text" id="f-produk" list="produk-options" placeholder="Pilih atau ketik produk" />
+            <datalist id="produk-options"></datalist>
+          </div>
+          <div class="form-group">
+            <label for="f-tanggal">Tanggal Upload</label>
+            <input type="date" id="f-tanggal" required />
+          </div>
+          <div class="form-group full">
+            <label for="f-link">Link File / Drive</label>
+            <input type="url" id="f-link" placeholder="https://drive.google.com/..." />
+          </div>
+          <div class="form-group full">
+            <label for="f-caption">Caption / Catatan</label>
+            <textarea id="f-caption"></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn" id="btn-cancel">Batal</button>
+          <button type="submit" class="btn btn-primary">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="../js/data.js"></script>
+  <script src="../js/excel.js"></script>
+  <script src="../js/asset-library.js"></script>
+</body>
+</html>

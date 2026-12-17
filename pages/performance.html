@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IMC HUB — Marketing Performance Dashboard</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <!-- Sidebar Navigasi -->
+  <aside class="sidebar">
+    <div class="brand">IMC HUB</div>
+    <div class="brand-sub">Marketing Management Dashboard</div>
+    <ul class="nav-list">
+      <li><a class="nav-link" href="../index.html">Beranda</a></li>
+      <li><a class="nav-link" href="brand-product.html">Brand &amp; Produk</a></li>
+      <li><a class="nav-link" href="content-planner.html">Content Planner</a></li>
+      <li><a class="nav-link" href="asset-library.html">Asset Library</a></li>
+      <li><a class="nav-link" href="campaign-tracker.html">Campaign Tracker</a></li>
+      <li><a class="nav-link active" href="performance.html">Performa</a></li>
+    </ul>
+  </aside>
+
+  <!-- Konten Utama -->
+  <main class="main">
+    <header class="topbar">
+      <div>
+        <h1>Marketing Performance Dashboard</h1>
+        <p>Pencatatan metrik jangkauan, interaksi, pesan masuk, penjualan, dan evaluasi</p>
+      </div>
+      <div class="topbar-actions">
+        <label for="input-excel" class="btn">Import Excel (.xlsx)</label>
+        <input id="input-excel" type="file" accept=".xlsx,.xls" hidden />
+        <button id="btn-export" class="btn btn-primary">Export Excel</button>
+      </div>
+    </header>
+
+    <div class="container">
+      <!-- 4 Indikator Utama -->
+      <section class="perf-kpi-grid">
+        <div class="perf-kpi-card">
+          <div class="perf-kpi-label">Jangkauan</div>
+          <div class="perf-kpi-value" id="perf-jangkauan">0</div>
+        </div>
+        <div class="perf-kpi-card">
+          <div class="perf-kpi-label">Interaksi</div>
+          <div class="perf-kpi-value" id="perf-interaksi">0</div>
+        </div>
+        <div class="perf-kpi-card">
+          <div class="perf-kpi-label">Pesan Masuk</div>
+          <div class="perf-kpi-value" id="perf-pesan">0</div>
+        </div>
+        <div class="perf-kpi-card">
+          <div class="perf-kpi-label">Total Penjualan</div>
+          <div class="perf-kpi-value" id="perf-penjualan">Rp 0</div>
+        </div>
+      </section>
+
+      <!-- Grafik Tren Penjualan & Interaksi per Kanal -->
+      <section class="charts-grid">
+        <div class="chart-card">
+          <h3>Tren Penjualan</h3>
+          <canvas id="salesChart"></canvas>
+        </div>
+        <div class="chart-card">
+          <h3>Interaksi per Kanal</h3>
+          <canvas id="engagementChart"></canvas>
+        </div>
+      </section>
+
+      <!-- Toolbar & Tabel Data Performa -->
+      <div class="toolbar">
+        <select id="filter-kanal" class="search-input" style="min-width:180px;">
+          <option value="">Semua Kanal</option>
+          <option value="Instagram">Instagram</option>
+          <option value="WhatsApp">WhatsApp</option>
+          <option value="TikTok">TikTok</option>
+          <option value="Marketplace">Marketplace</option>
+        </select>
+        <button id="btn-add" class="btn btn-primary">+ Tambah Performa</button>
+      </div>
+
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Periode</th>
+              <th>Kanal</th>
+              <th>Kampanye</th>
+              <th style="text-align:right;">Jangkauan</th>
+              <th style="text-align:right;">Interaksi</th>
+              <th style="text-align:right;">Pesan Masuk</th>
+              <th style="text-align:right;">Penjualan</th>
+              <th>Catatan Evaluasi</th>
+              <th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="perf-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <!-- Modal Tambah / Edit Performa -->
+  <div class="modal-backdrop" id="perf-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modal-title">Tambah Catatan Performa</h2>
+        <button class="btn btn-sm" id="btn-close-modal" type="button">✕</button>
+      </div>
+      <form id="perf-form">
+        <div class="modal-body">
+          <div class="form-group">
+            <label for="f-periode">Minggu / Periode</label>
+            <input type="text" id="f-periode" placeholder="Contoh: Mgg 1" required />
+          </div>
+          <div class="form-group">
+            <label for="f-kanal">Kanal</label>
+            <select id="f-kanal" required>
+              <option value="Instagram">Instagram</option>
+              <option value="WhatsApp">WhatsApp</option>
+              <option value="TikTok">TikTok</option>
+              <option value="Marketplace">Marketplace</option>
+            </select>
+          </div>
+          <div class="form-group full">
+            <label for="f-kampanye">Kampanye</label>
+            <input type="text" id="f-kampanye" list="kampanye-options" placeholder="Pilih atau ketik nama kampanye" />
+            <datalist id="kampanye-options"></datalist>
+          </div>
+          <div class="form-group">
+            <label for="f-jangkauan">Jangkauan</label>
+            <input type="number" id="f-jangkauan" min="0" required />
+          </div>
+          <div class="form-group">
+            <label for="f-interaksi">Interaksi</label>
+            <input type="number" id="f-interaksi" min="0" required />
+          </div>
+          <div class="form-group">
+            <label for="f-pesan">Pesan Masuk</label>
+            <input type="number" id="f-pesan" min="0" required />
+          </div>
+          <div class="form-group">
+            <label for="f-penjualan">Penjualan (Rp)</label>
+            <input type="number" id="f-penjualan" min="0" required />
+          </div>
+          <div class="form-group full">
+            <label for="f-catatan">Catatan Evaluasi</label>
+            <textarea id="f-catatan"></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn" id="btn-cancel">Batal</button>
+          <button type="submit" class="btn btn-primary">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="../js/data.js"></script>
+  <script src="../js/excel.js"></script>
+  <script src="../js/performance.js"></script>
+</body>
+</html>

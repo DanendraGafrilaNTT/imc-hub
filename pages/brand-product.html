@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IMC HUB — Brand &amp; Product Center</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+  <!-- Sidebar Navigasi -->
+  <aside class="sidebar">
+    <div class="brand">IMC HUB</div>
+    <div class="brand-sub">Marketing Management Dashboard</div>
+    <ul class="nav-list">
+      <li><a class="nav-link" href="../index.html">Beranda</a></li>
+      <li><a class="nav-link active" href="brand-product.html">Brand &amp; Produk</a></li>
+      <li><a class="nav-link" href="content-planner.html">Content Planner</a></li>
+      <li><a class="nav-link" href="asset-library.html">Asset Library</a></li>
+      <li><a class="nav-link" href="campaign-tracker.html">Campaign Tracker</a></li>
+      <li><a class="nav-link" href="performance.html">Performa</a></li>
+    </ul>
+  </aside>
+
+  <!-- Konten Utama -->
+  <main class="main">
+    <header class="topbar">
+      <div>
+        <h1>Brand &amp; Product Center</h1>
+        <p>Pusat informasi merek, katalog produk, harga, keunggulan, dan pesan kunci</p>
+      </div>
+      <div class="topbar-actions">
+        <label for="input-excel" class="btn">Import Excel (.xlsx)</label>
+        <input id="input-excel" type="file" accept=".xlsx,.xls" hidden />
+        <button id="btn-export" class="btn btn-primary">Export Excel</button>
+      </div>
+    </header>
+
+    <div class="container">
+      <div class="toolbar">
+        <input
+          type="text"
+          id="search-product"
+          class="search-input"
+          placeholder="Cari kode, nama produk, atau kategori..."
+        />
+        <button id="btn-add" class="btn btn-primary">+ Tambah Produk</button>
+      </div>
+
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Kode</th>
+              <th>Nama Produk</th>
+              <th>Kategori</th>
+              <th>Harga</th>
+              <th>Target Pasar</th>
+              <th>Keunggulan</th>
+              <th>Pesan Kunci</th>
+              <th>Gaya Bahasa</th>
+              <th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="product-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <!-- Modal Tambah / Edit Produk -->
+  <div class="modal-backdrop" id="product-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modal-title">Tambah Produk Baru</h2>
+        <button class="btn btn-sm" id="btn-close-modal" type="button">✕</button>
+      </div>
+      <form id="product-form">
+        <div class="modal-body">
+          <div class="form-group">
+            <label for="f-kode">Kode Produk</label>
+            <input type="text" id="f-kode" required />
+          </div>
+          <div class="form-group">
+            <label for="f-kategori">Kategori</label>
+            <input type="text" id="f-kategori" placeholder="Contoh: Minuman / Pastry" required />
+          </div>
+          <div class="form-group full">
+            <label for="f-nama">Nama Produk</label>
+            <input type="text" id="f-nama" required />
+          </div>
+          <div class="form-group">
+            <label for="f-harga">Harga (Rp)</label>
+            <input type="number" id="f-harga" min="0" required />
+          </div>
+          <div class="form-group">
+            <label for="f-gaya">Gaya Bahasa</label>
+            <input type="text" id="f-gaya" placeholder="Contoh: Santai & akrab" />
+          </div>
+          <div class="form-group full">
+            <label for="f-target">Target Pasar</label>
+            <input type="text" id="f-target" placeholder="Contoh: Mahasiswa & pekerja muda" />
+          </div>
+          <div class="form-group full">
+            <label for="f-keunggulan">Keunggulan</label>
+            <textarea id="f-keunggulan"></textarea>
+          </div>
+          <div class="form-group full">
+            <label for="f-pesan">Pesan Kunci</label>
+            <textarea id="f-pesan"></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn" id="btn-cancel">Batal</button>
+          <button type="submit" class="btn btn-primary">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="../js/data.js"></script>
+  <script src="../js/excel.js"></script>
+  <script src="../js/brand-product.js"></script>
+</body>
+</html>
