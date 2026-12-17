@@ -1,17 +1,7 @@
 {
   "Brand_Product": [],
   "Content_Planner": [],
-  "Asset_Library": [
-    {
-      "ID Aset": "AST-004",
-      "Nama Aset": "Template Caption Peluncuran",
-      "Jenis Aset": "Caption",
-      "Produk Terkait": "Kopi Susu Gula Aren",
-      "Link File / Drive": "https://drive.google.com/example-4",
-      "Caption / Catatan": "CTA: Pesan via WhatsApp",
-      "Tanggal Upload": "2026-12-12"
-    }
-  ],
+  "Asset_Library": [],
   "Campaign_Tracker": [
     {
       "ID Kampanye": "CMP-001",
