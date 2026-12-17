@@ -4,16 +4,6 @@
   "Asset_Library": [],
   "Campaign_Tracker": [
     {
-      "ID Kampanye": "CMP-001",
-      "Nama Kampanye": "Peluncuran Kopi Gula Aren",
-      "Tujuan": "Meningkatkan penjualan produk baru",
-      "Tanggal Mulai": "2026-12-14",
-      "Tanggal Selesai": "2026-12-20",
-      "Anggaran (Rp)": 300000,
-      "Status": "Berjalan",
-      "Hasil Sementara": "Interaksi Reels tinggi"
-    },
-    {
       "ID Kampanye": "CMP-002",
       "Nama Kampanye": "Promo Akhir Tahun Bundling",
       "Tujuan": "Meningkatkan repeat order",
