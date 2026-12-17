@@ -1,16 +1,6 @@
 {
   "Brand_Product": [
     {
-      "Kode Produk": "PRD-001",
-      "Nama Produk": "Kopi Susu Gula Aren",
-      "Kategori": "Minuman",
-      "Harga (Rp)": 18000,
-      "Target Pasar": "Mahasiswa & pekerja muda",
-      "Keunggulan": "Gula aren asli, tanpa pengawet",
-      "Pesan Kunci": "Manis alami untuk harimu",
-      "Gaya Bahasa": "Santai & akrab"
-    },
-    {
       "Kode Produk": "PRD-002",
       "Nama Produk": "Matcha Latte",
       "Kategori": "Minuman",
