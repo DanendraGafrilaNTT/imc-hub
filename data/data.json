@@ -1,8 +1,188 @@
 {
   "Brand_Product": [
+    {
+      "Kode Produk": "PRD-001",
+      "Nama Produk": "Kopi Susu Gula Aren",
+      "Kategori": "Minuman",
+      "Harga (Rp)": 18000,
+      "Target Pasar": "Mahasiswa & pekerja muda",
+      "Keunggulan": "Gula aren asli, tanpa pengawet",
+      "Pesan Kunci": "Manis alami untuk harimu",
+      "Gaya Bahasa": "Santai & akrab"
+    },
+    {
+      "Kode Produk": "PRD-002",
+      "Nama Produk": "Matcha Latte",
+      "Kategori": "Minuman",
+      "Harga (Rp)": 22000,
+      "Target Pasar": "Mahasiswa & pekerja muda",
+      "Keunggulan": "Bubuk matcha murni, creamy",
+      "Pesan Kunci": "Segar & fokus sepanjang hari",
+      "Gaya Bahasa": "Santai & akrab"
+    },
+    {
+      "Kode Produk": "PRD-003",
+      "Nama Produk": "Croissant Butter",
+      "Kategori": "Pastry",
+      "Harga (Rp)": 15000,
+      "Target Pasar": "Pekerja muda & keluarga",
+      "Keunggulan": "Dipanggang segar setiap pagi",
+      "Pesan Kunci": "Teman ngopi paling pas",
+      "Gaya Bahasa": "Santai & akrab"
+    },
+    {
+      "Kode Produk": "PRD-004",
+      "Nama Produk": "Choco Berry",
+      "Kategori": "Makanan",
+      "Harga (Rp)": 15000,
+      "Target Pasar": "Remaja",
+      "Keunggulan": "Enak",
+      "Pesan Kunci": "Enak",
+      "Gaya Bahasa": "Santai & Akrab"
+    }
   ],
-  "Content_Planner": [],
-  "Asset_Library": [],
-  "Campaign_Tracker": [],
-  "Performance_Dashboard": []
+  "Content_Planner": [
+    {
+      "ID Konten": "CNT-001",
+      "Tanggal": "2026-12-14",
+      "Kanal": "Instagram",
+      "Format": "Reels",
+      "Tema / Judul Konten": "Peluncuran produk Kopi Susu Gula Aren",
+      "Produk Terkait": "Kopi Susu Gula Aren",
+      "Status": "Dijadwalkan",
+      "PIC": "Rina"
+    },
+    {
+      "ID Konten": "CNT-002",
+      "Tanggal": "2026-12-16",
+      "Kanal": "WhatsApp",
+      "Format": "Poster",
+      "Tema / Judul Konten": "Promo beli 2 gratis ongkir",
+      "Produk Terkait": "Kopi Susu Gula Aren",
+      "Status": "Dibuat",
+      "PIC": "Budi"
+    },
+    {
+      "ID Konten": "CNT-003",
+      "Tanggal": "2026-12-18",
+      "Kanal": "TikTok",
+      "Format": "Video pendek",
+      "Tema / Judul Konten": "Proses pembuatan Kopi Susu Gula Aren",
+      "Produk Terkait": "Kopi Susu Gula Aren",
+      "Status": "Ide",
+      "PIC": "Rina"
+    },
+    {
+      "ID Konten": "CNT-004",
+      "Tanggal": "2026-12-20",
+      "Kanal": "Instagram",
+      "Format": "Carousel",
+      "Tema / Judul Konten": "5 alasan pilih gula aren asli",
+      "Produk Terkait": "Kopi Susu Gula Aren",
+      "Status": "Terbit",
+      "PIC": "Sari"
+    }
+  ],
+  "Asset_Library": [
+    {
+      "ID Aset": "AST-001",
+      "Nama Aset": "Foto Produk Kopi Susu Utama",
+      "Jenis Aset": "Foto",
+      "Produk Terkait": "Kopi Susu Gula Aren",
+      "Link File / Drive": "https://drive.google.com/example-1",
+      "Caption / Catatan": "Background kayu minimalis",
+      "Tanggal Upload": "2026-12-10"
+    },
+    {
+      "ID Aset": "AST-002",
+      "Nama Aset": "Poster Promo Beli 2 Gratis Ongkir",
+      "Jenis Aset": "Desain",
+      "Produk Terkait": "Kopi Susu Gula Aren",
+      "Link File / Drive": "https://drive.google.com/example-2",
+      "Caption / Catatan": "Ukuran 1080x1080 untuk WA & IG",
+      "Tanggal Upload": "2026-12-11"
+    },
+    {
+      "ID Aset": "AST-003",
+      "Nama Aset": "Video Reels Teaser Peluncuran",
+      "Jenis Aset": "Video",
+      "Produk Terkait": "Kopi Susu Gula Aren",
+      "Link File / Drive": "https://drive.google.com/example-3",
+      "Caption / Catatan": "Durasi 15 detik, musik ceria",
+      "Tanggal Upload": "2026-12-12"
+    },
+    {
+      "ID Aset": "AST-004",
+      "Nama Aset": "Template Caption Peluncuran",
+      "Jenis Aset": "Caption",
+      "Produk Terkait": "Kopi Susu Gula Aren",
+      "Link File / Drive": "https://drive.google.com/example-4",
+      "Caption / Catatan": "CTA: Pesan via WhatsApp",
+      "Tanggal Upload": "2026-12-12"
+    }
+  ],
+  "Campaign_Tracker": [
+    {
+      "ID Kampanye": "CMP-001",
+      "Nama Kampanye": "Peluncuran Kopi Gula Aren",
+      "Tujuan": "Meningkatkan penjualan produk baru",
+      "Tanggal Mulai": "2026-12-14",
+      "Tanggal Selesai": "2026-12-20",
+      "Anggaran (Rp)": 300000,
+      "Status": "Berjalan",
+      "Hasil Sementara": "Interaksi Reels tinggi"
+    },
+    {
+      "ID Kampanye": "CMP-002",
+      "Nama Kampanye": "Promo Akhir Tahun Bundling",
+      "Tujuan": "Meningkatkan repeat order",
+      "Tanggal Mulai": "2026-12-22",
+      "Tanggal Selesai": "2026-12-31",
+      "Anggaran (Rp)": 500000,
+      "Status": "Rencana",
+      "Hasil Sementara": "Menunggu desain poster"
+    }
+  ],
+  "Performance_Dashboard": [
+    {
+      "Minggu / Periode": "Mgg 1",
+      "Kanal": "Instagram",
+      "Kampanye": "Peluncuran Kopi Gula Aren",
+      "Jangkauan": 5200,
+      "Interaksi": 820,
+      "Pesan Masuk": 38,
+      "Penjualan (Rp)": 2100000,
+      "Catatan Evaluasi": "Reels peluncuran paling tinggi"
+    },
+    {
+      "Minggu / Periode": "Mgg 2",
+      "Kanal": "WhatsApp",
+      "Kampanye": "Peluncuran Kopi Gula Aren",
+      "Jangkauan": 2850,
+      "Interaksi": 540,
+      "Pesan Masuk": 62,
+      "Penjualan (Rp)": 2300000,
+      "Catatan Evaluasi": "Mayoritas pesan masuk dari WA"
+    },
+    {
+      "Minggu / Periode": "Mgg 3",
+      "Kanal": "TikTok",
+      "Kampanye": "Peluncuran Kopi Gula Aren",
+      "Jangkauan": 2900,
+      "Interaksi": 310,
+      "Pesan Masuk": 28,
+      "Penjualan (Rp)": 2000000,
+      "Catatan Evaluasi": "Perlu tambah video behind the scene"
+    },
+    {
+      "Minggu / Periode": "Mgg 4",
+      "Kanal": "Marketplace",
+      "Kampanye": "Peluncuran Kopi Gula Aren",
+      "Jangkauan": 1500,
+      "Interaksi": 150,
+      "Pesan Masuk": 15,
+      "Penjualan (Rp)": 2200000,
+      "Catatan Evaluasi": "Konversi stabil dari promo ongkir"
+    }
+  ]
 }
