@@ -35,7 +35,17 @@
       "PIC": "Cheryl"
     }
   ],
-  "Asset_Library": [],
+  "Asset_Library": [
+    {
+      "ID Aset": "AST-001",
+      "Nama Aset": "Proposal Nomu",
+      "Jenis Aset": "Desain",
+      "Produk Terkait": "Chochoberry",
+      "Link File / Drive": "https://canva.link/zq1v6wgcw5yp82m",
+      "Caption / Catatan": "",
+      "Tanggal Upload": "2026-12-18"
+    }
+  ],
   "Campaign_Tracker": [
     {
       "ID Kampanye": "CMP-001",
