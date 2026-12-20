@@ -155,7 +155,18 @@
       "Tanggal Upload": "2026-09-27"
     }
   ],
-  "Campaign_Tracker": [],
+  "Campaign_Tracker": [
+    {
+      "ID Kampanye": "CMP-001",
+      "Nama Kampanye": "Expo BA 2027",
+      "Tujuan": "Menjalankan Proyek Besar SBP 2",
+      "Tanggal Mulai": "2027-01-26",
+      "Tanggal Selesai": "2027-01-26",
+      "Anggaran (Rp)": 500000,
+      "Status": "Berjalan",
+      "Hasil Sementara": "Mencatat Kebutuhan Tenant dan Promosi"
+    }
+  ],
   "Performance_Dashboard": [
     {
       "Nama UMKM": "Bagi Kopi - Cimahi",
