@@ -167,17 +167,5 @@
       "Hasil Sementara": "Mencatat Kebutuhan Tenant dan Promosi"
     }
   ],
-  "Performance_Dashboard": [
-    {
-      "Nama UMKM": "Nomu",
-      "Minggu / Periode": "Mgg 2",
-      "Kanal": "Offline",
-      "Kampanye": "",
-      "Jangkauan": 0,
-      "Interaksi": 200,
-      "Pesan Masuk": 200,
-      "Penjualan (Rp)": 3000000,
-      "Catatan Evaluasi": ""
-    }
-  ]
+  "Performance_Dashboard": []
 }
