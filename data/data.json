@@ -155,18 +155,7 @@
       "Tanggal Upload": "2026-09-27"
     }
   ],
-  "Campaign_Tracker": [
-    {
-      "ID Kampanye": "CMP-001",
-      "Nama Kampanye": "Chocomint Campaingn",
-      "Tujuan": "Restock Chocomint dari vendor dan dijual kembali",
-      "Tanggal Mulai": "2026-12-16",
-      "Tanggal Selesai": "2026-12-17",
-      "Anggaran (Rp)": 8750000,
-      "Status": "Berjalan",
-      "Hasil Sementara": "Selesai"
-    }
-  ],
+  "Campaign_Tracker": [],
   "Performance_Dashboard": [
     {
       "Nama UMKM": "Bagi Kopi - Cimahi",
