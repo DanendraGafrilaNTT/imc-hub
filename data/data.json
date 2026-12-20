@@ -167,5 +167,17 @@
       "Hasil Sementara": "Mencatat Kebutuhan Tenant dan Promosi"
     }
   ],
-  "Performance_Dashboard": []
+  "Performance_Dashboard": [
+    {
+      "Nama UMKM": "Nomu",
+      "Minggu / Periode": "Mgg 1",
+      "Kanal": "WhatsApp",
+      "Kampanye": "",
+      "Jangkauan": 79,
+      "Interaksi": 79,
+      "Pesan Masuk": 70,
+      "Penjualan (Rp)": 874500,
+      "Catatan Evaluasi": ""
+    }
+  ]
 }
